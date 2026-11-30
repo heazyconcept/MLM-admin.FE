@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { ModalService } from '../services/modal.service';
 import { AuthService } from '../services/auth.service';
+import { extractApiErrorMessage } from '../utils/error.util';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const modalService = inject(ModalService);
@@ -34,19 +35,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      let errorMessage = 'An unknown error occurred!';
-
-      if (error.status === 403) {
-        errorMessage = 'You do not have permission to perform this action.';
-      } else if (error.status === 404) {
-        errorMessage = 'Resource not found.';
-      } else if (error.status >= 500) {
-        errorMessage = 'Server error. Please try again later.';
-      } else if (error.error && error.error.message) {
-        errorMessage = Array.isArray(error.error.message)
-          ? error.error.message.join(', ')
-          : error.error.message;
-      }
+      const errorMessage = extractApiErrorMessage(error);
 
       modalService.open('error', 'Error', errorMessage);
       return throwError(() => error);

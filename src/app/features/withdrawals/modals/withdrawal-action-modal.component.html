@@ -5,6 +5,7 @@
   [header]="title"
   [draggable]="false" 
   [resizable]="false"
+  [closable]="!loading()"
   [style]="{ width: '450px' }"
   styleClass="modern-dialog"
   (onHide)="onCancel()">
@@ -70,6 +71,7 @@
       <button 
         pButton 
         label="Cancel" 
+        [disabled]="loading()"
         class="p-button-outlined p-button-secondary flex-1"
         (click)="onCancel()">
       </button>
@@ -77,8 +79,9 @@
         pButton 
         [label]="confirmLabel" 
         [severity]="confirmSeverity"
+        [loading]="loading()"
         class="flex-1"
-        [disabled]="(action() === 'Reject' && !(reasonControl.value || '').trim()) || (action() === 'MarkPaid' && !(payoutReferenceControl.value || '').trim())"
+        [disabled]="loading() || (action() === 'Reject' && !(reasonControl.value || '').trim()) || (action() === 'MarkPaid' && !(payoutReferenceControl.value || '').trim())"
         (click)="onConfirm()">
       </button>
     </div>
