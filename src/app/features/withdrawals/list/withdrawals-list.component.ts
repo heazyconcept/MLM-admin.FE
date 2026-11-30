@@ -14,6 +14,7 @@ import { TablePageEvent } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { WithdrawalActionModalComponent, ActionType } from '../modals/withdrawal-action-modal.component';
+import { extractApiErrorMessage } from '../../../core/utils/error.util';
 
 interface StatusOption {
   label: string;
@@ -78,6 +79,7 @@ export class WithdrawalsListComponent implements OnInit {
   actionModalVisible = signal(false);
   actionModalWithdrawal = signal<WithdrawalRequest | null>(null);
   actionModalType = signal<ActionType | null>(null);
+  actionLoading = signal(false);
 
   filteredWithdrawals = computed(() => {
     return this.withdrawalService.withdrawals();
@@ -313,6 +315,7 @@ export class WithdrawalsListComponent implements OnInit {
   openActionModal(withdrawal: WithdrawalRequest, action: ActionType): void {
     this.actionModalWithdrawal.set(withdrawal);
     this.actionModalType.set(action);
+    this.actionLoading.set(false);
     this.actionModalVisible.set(true);
   }
 
@@ -332,15 +335,21 @@ export class WithdrawalsListComponent implements OnInit {
     })();
 
     if (obs) {
+      this.actionLoading.set(true);
       obs.subscribe({
         next: () => {
+          this.actionLoading.set(false);
           this.messageService.add({ severity: 'success', summary: 'Success', detail: `Withdrawal ${event.action} completed` });
           this.actionModalVisible.set(false);
           this.actionModalWithdrawal.set(null);
           this.actionModalType.set(null);
         },
         error: (err) => {
-          const detail = err?.error?.message ?? err?.message ?? 'Operation failed';
+          this.actionLoading.set(false);
+          this.actionModalVisible.set(false);
+          this.actionModalWithdrawal.set(null);
+          this.actionModalType.set(null);
+          const detail = extractApiErrorMessage(err, `Failed to ${event.action.toLowerCase()} withdrawal`);
           this.messageService.add({ severity: 'error', summary: 'Error', detail });
         }
       });
@@ -348,6 +357,7 @@ export class WithdrawalsListComponent implements OnInit {
   }
 
   onActionCancelled(): void {
+    if (this.actionLoading()) return;
     this.actionModalVisible.set(false);
     this.actionModalWithdrawal.set(null);
     this.actionModalType.set(null);

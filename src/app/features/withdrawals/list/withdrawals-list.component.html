@@ -279,6 +279,7 @@
     [visible]="actionModalVisible()"
     [withdrawal]="actionModalWithdrawal()"
     [action]="actionModalType()"
+    [loading]="actionLoading()"
     (confirmed)="onActionConfirmed($event)"
     (cancelled)="onActionCancelled()">
   </app-withdrawal-action-modal>

@@ -26,6 +26,7 @@ export class WithdrawalActionModalComponent {
   visible = input<boolean>(false);
   withdrawal = input<WithdrawalRequest | null | undefined>(null);
   action = input<ActionType | null>(null);
+  loading = input<boolean>(false);
   
   confirmed = output<{ action: ActionType, reason?: string, payoutReference?: string }>();
   cancelled = output<void>();
@@ -104,6 +105,9 @@ export class WithdrawalActionModalComponent {
   }
 
   onConfirm() {
+    if (this.loading()) {
+      return;
+    }
     const action = this.action();
     const reasonValue = this.reasonControl.value || '';
     const payoutReferenceValue = this.payoutReferenceControl.value || '';
@@ -126,6 +130,9 @@ export class WithdrawalActionModalComponent {
   }
 
   onCancel() {
+    if (this.loading()) {
+      return;
+    }
     this.cancelled.emit();
     this.reasonControl.reset('');
     this.payoutReferenceControl.reset('');

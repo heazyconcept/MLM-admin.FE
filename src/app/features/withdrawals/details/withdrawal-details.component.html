@@ -17,6 +17,7 @@
       [visible]="showConfirmModal()"
       [withdrawal]="w"
       [action]="pendingAction()"
+      [loading]="actionLoading()"
       (confirmed)="handleActionConfirmed($event)"
       (cancelled)="handleActionCancelled()">
     </app-withdrawal-action-modal>

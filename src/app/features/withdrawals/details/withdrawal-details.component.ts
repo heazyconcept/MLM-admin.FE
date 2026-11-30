@@ -11,6 +11,7 @@ import { ButtonModule } from 'primeng/button';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { HasPermissionDirective } from '../../../shared/directives/has-permission.directive';
+import { extractApiErrorMessage } from '../../../core/utils/error.util';
 
 @Component({
   selector: 'app-withdrawal-details',
@@ -56,6 +57,7 @@ export class WithdrawalDetailsComponent {
   // Action states
   showConfirmModal = signal(false);
   pendingAction = signal<ActionType | null>(null);
+  actionLoading = signal(false);
 
   canApprove = computed(() => this.withdrawal()?.status === 'Pending');
   canReject = computed(() => 
@@ -77,6 +79,7 @@ export class WithdrawalDetailsComponent {
 
   private openModal(action: ActionType) {
     this.pendingAction.set(action);
+    this.actionLoading.set(false);
     this.showConfirmModal.set(true);
   }
 
@@ -84,32 +87,57 @@ export class WithdrawalDetailsComponent {
     const w = this.withdrawal();
     if (!w) return;
 
+    this.actionLoading.set(true);
+    const finish = () => {
+      this.actionLoading.set(false);
+      this.showConfirmModal.set(false);
+      this.pendingAction.set(null);
+    };
+
     switch (event.action) {
       case 'Approve':
         this.withdrawalService.approveWithdrawal(w.id).subscribe({
-          next: () => this.showToast('success', 'Approved', 'Withdrawal request has been approved'),
-          error: (error) => this.showToast('error', 'Error', error?.error?.message ?? 'Failed to approve withdrawal')
+          next: () => {
+            finish();
+            this.showToast('success', 'Approved', 'Withdrawal request has been approved');
+          },
+          error: (error) => {
+            finish();
+            this.showToast('error', 'Error', extractApiErrorMessage(error, 'Failed to approve withdrawal'));
+          }
         });
         break;
       case 'Reject':
         this.withdrawalService.rejectWithdrawal(w.id, event.reason || 'Rejected by Admin').subscribe({
-          next: () => this.showToast('error', 'Rejected', 'Withdrawal request has been rejected'),
-          error: (error) => this.showToast('error', 'Error', error?.error?.message ?? 'Failed to reject withdrawal')
+          next: () => {
+            finish();
+            this.showToast('error', 'Rejected', 'Withdrawal request has been rejected');
+          },
+          error: (error) => {
+            finish();
+            this.showToast('error', 'Error', extractApiErrorMessage(error, 'Failed to reject withdrawal'));
+          }
         });
         break;
       case 'MarkPaid':
         this.withdrawalService.markPaid(w.id, event.payoutReference || `ADMIN-${w.id}-${Date.now()}`).subscribe({
-          next: () => this.showToast('success', 'Paid', 'Withdrawal marked as paid'),
-          error: (error) => this.showToast('error', 'Error', error?.error?.message ?? 'Failed to mark withdrawal as paid')
+          next: () => {
+            finish();
+            this.showToast('success', 'Paid', 'Withdrawal marked as paid');
+          },
+          error: (error) => {
+            finish();
+            this.showToast('error', 'Error', extractApiErrorMessage(error, 'Failed to mark withdrawal as paid'));
+          }
         });
         break;
+      default:
+        finish();
     }
-
-    this.showConfirmModal.set(false);
-    this.pendingAction.set(null);
   }
 
   handleActionCancelled() {
+    if (this.actionLoading()) return;
     this.showConfirmModal.set(false);
     this.pendingAction.set(null);
   }
