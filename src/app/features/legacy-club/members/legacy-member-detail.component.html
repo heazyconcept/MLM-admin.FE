@@ -144,6 +144,40 @@
   </app-legacy-waive-join-modal>
 
   <app-confirmation-modal
+    [visible]="showLegacyCashoutLockConfirm()"
+    (visibleChange)="showLegacyCashoutLockConfirm.set($event)"
+    [title]="isLegacyCashoutLocked() ? 'Unlock Legacy cashout' : 'Lock Legacy cashout'"
+    [message]="
+      isLegacyCashoutLocked()
+        ? 'Restore outbound transfers and bank cashout from this member\'s Legacy account wallet.'
+        : 'Blocks bank cashout and outbound transfers from this member\'s Legacy account wallet. Inbound admin credits still apply.'
+    "
+    [icon]="isLegacyCashoutLocked() ? 'pi pi-lock-open' : 'pi pi-lock'"
+    [iconClass]="isLegacyCashoutLocked() ? 'text-mlm-success' : 'text-mlm-error'"
+    [confirmLabel]="isLegacyCashoutLocked() ? 'Unlock wallet' : 'Lock wallet'"
+    [confirmClass]="isLegacyCashoutLocked() ? 'p-button-success' : 'p-button-danger'"
+    [loading]="legacyCashoutLockLoading()"
+    (confirm)="confirmLegacyCashoutLock($event)"
+    (cancel)="closeLegacyCashoutLockConfirm()">
+  </app-confirmation-modal>
+
+  <app-funds-adjustment-modal
+    mode="add"
+    [visible]="addLegacyCashoutFundsVisible()"
+    (visibleChange)="addLegacyCashoutFundsVisible.set($event)"
+    [wallet]="legacyCashoutWallet()"
+    (adjusted)="onLegacyCashoutFundsAdjusted()">
+  </app-funds-adjustment-modal>
+
+  <app-funds-adjustment-modal
+    mode="remove"
+    [visible]="removeLegacyCashoutFundsVisible()"
+    (visibleChange)="removeLegacyCashoutFundsVisible.set($event)"
+    [wallet]="legacyCashoutWallet()"
+    (adjusted)="onLegacyCashoutFundsAdjusted()">
+  </app-funds-adjustment-modal>
+
+  <app-confirmation-modal
     [visible]="showCancelModal()"
     (visibleChange)="showCancelModal.set($event)"
     title="Cancel Legacy registration"
@@ -303,19 +337,58 @@
           } @else {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
               <div class="bg-white rounded-xl border border-slate-200 px-4 py-4 sm:px-5">
-                <p class="text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase mb-2">
-                  Legacy account
-                </p>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <p class="text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
+                    Legacy account
+                  </p>
+                  @if (m.legacyCashout?.walletId) {
+                    <span
+                      class="text-[10px] font-semibold tracking-[0.08em] uppercase px-2 py-0.5 rounded-md shrink-0"
+                      [class]="legacyCashoutStatusClass()">
+                      {{ legacyCashoutStatusLabel() }}
+                    </span>
+                  }
+                </div>
                 <p class="text-2xl font-bold text-mlm-text tabular-nums tracking-tight">
                   {{ formatMoney(cashoutBalance(), m.legacyCashout?.currency ?? m.currency) }}
                 </p>
                 @if (m.legacyCashout?.walletId) {
-                  <a
-                    [routerLink]="['/admin/wallets', m.legacyCashout?.walletId]"
-                    class="inline-flex items-center gap-1 mt-2 text-xs text-mlm-primary hover:underline">
-                    View ledger
-                    <i class="pi pi-external-link text-[10px]" aria-hidden="true"></i>
-                  </a>
+                  <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <a
+                      [routerLink]="['/admin/wallets', m.legacyCashout?.walletId]"
+                      class="inline-flex items-center gap-1 text-xs text-mlm-primary hover:underline">
+                      View ledger
+                      <i class="pi pi-external-link text-[10px]" aria-hidden="true"></i>
+                    </a>
+                    @if (canLockLegacyCashout()) {
+                      <button
+                        type="button"
+                        pButton
+                        [label]="isLegacyCashoutLocked() ? 'Unlock' : 'Lock'"
+                        [icon]="isLegacyCashoutLocked() ? 'pi pi-lock-open' : 'pi pi-lock'"
+                        class="p-button-sm p-button-outlined"
+                        (click)="openLegacyCashoutLockConfirm()">
+                      </button>
+                    }
+                    @if (canAdjustLegacyCashout()) {
+                      <button
+                        type="button"
+                        pButton
+                        label="Add funds"
+                        icon="pi pi-plus"
+                        class="p-button-sm p-button-outlined"
+                        (click)="openAddLegacyCashoutFunds()">
+                      </button>
+                      <button
+                        type="button"
+                        pButton
+                        label="Remove funds"
+                        icon="pi pi-minus"
+                        class="p-button-sm p-button-outlined p-button-danger"
+                        (click)="openRemoveLegacyCashoutFunds()">
+                      </button>
+                    }
+                  </div>
                 }
               </div>
               <div class="bg-white rounded-xl border border-slate-200 px-4 py-4 sm:px-5">

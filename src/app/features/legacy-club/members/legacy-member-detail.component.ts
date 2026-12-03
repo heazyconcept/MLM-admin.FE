@@ -44,6 +44,10 @@ import {
 } from '../modals/legacy-upgrade-modal.component';
 import { AdminLegacyService } from '../services/admin-legacy.service';
 import {
+  FundsAdjustmentModalComponent,
+} from '../../wallets/modals/funds-adjustment-modal.component';
+import { Wallet, WalletService } from '../../wallets/services/wallet.service';
+import {
   AdminLegacyEvent,
   AdminLegacyPeriod,
   AdminLegacyPriorPending,
@@ -66,6 +70,7 @@ import {
     ConfirmationModalComponent,
     LegacyWaiveJoinModalComponent,
     LegacyUpgradeModalComponent,
+    FundsAdjustmentModalComponent,
     FormsModule,
     ReactiveFormsModule,
     SelectModule,
@@ -82,6 +87,7 @@ export class LegacyMemberDetailComponent implements OnInit {
   private readonly ordersService = inject(AdminOrdersService);
   private readonly earningsService = inject(EarningsService);
   private readonly messageService = inject(MessageService);
+  private readonly walletService = inject(WalletService);
   protected readonly permission = inject(PermissionService);
 
   readonly detailTabs = [
@@ -101,6 +107,44 @@ export class LegacyMemberDetailComponent implements OnInit {
   canViewWallets = computed(() =>
     this.permission.hasPermission('legacy.view_wallets')
   );
+
+  canLockLegacyCashout = computed(
+    () =>
+      this.permission.hasPermission('users.lock_wallet') &&
+      !!this.detail()?.legacyCashout?.walletId,
+  );
+
+  canAdjustLegacyCashout = computed(
+    () =>
+      this.permission.hasPermission('wallets.adjust_funds') &&
+      !!this.detail()?.legacyCashout?.walletId,
+  );
+
+  isLegacyCashoutLocked = computed(
+    () =>
+      (this.detail()?.legacyCashout?.status ?? '').toUpperCase() === 'LOCKED',
+  );
+
+  legacyCashoutWallet = computed((): Wallet | undefined => {
+    const m = this.detail();
+    const snap = m?.legacyCashout;
+    if (!m || !snap?.walletId) return undefined;
+    return {
+      id: snap.walletId,
+      userId: m.userId,
+      userName: m.fullName ?? m.username,
+      walletType: 'LEGACY_CASHOUT',
+      displayCurrency: snap.currency ?? m.currency ?? 'NGN',
+      status: snap.status ?? 'ACTIVE',
+      balance: snap.balance ?? this.cashoutBalance() ?? 0,
+      createdAt: new Date(),
+    };
+  });
+
+  showLegacyCashoutLockConfirm = signal(false);
+  legacyCashoutLockLoading = signal(false);
+  addLegacyCashoutFundsVisible = signal(false);
+  removeLegacyCashoutFundsVisible = signal(false);
 
   userId = '';
   showCancelModal = signal(false);
@@ -251,6 +295,83 @@ export class LegacyMemberDetailComponent implements OnInit {
 
   voucherBalance(): number | null {
     return legacyMemberVoucherBalance(this.detail());
+  }
+
+  legacyCashoutStatusClass(): string {
+    return this.isLegacyCashoutLocked()
+      ? 'bg-red-100 text-red-800'
+      : 'bg-emerald-100 text-emerald-800';
+  }
+
+  legacyCashoutStatusLabel(): string {
+    return this.isLegacyCashoutLocked() ? 'Locked' : 'Active';
+  }
+
+  openLegacyCashoutLockConfirm(): void {
+    if (!this.canLockLegacyCashout()) return;
+    this.showLegacyCashoutLockConfirm.set(true);
+  }
+
+  closeLegacyCashoutLockConfirm(): void {
+    if (!this.legacyCashoutLockLoading()) {
+      this.showLegacyCashoutLockConfirm.set(false);
+    }
+  }
+
+  confirmLegacyCashoutLock(result: ConfirmationResult): void {
+    if (!result.confirmed) return;
+    const walletId = this.detail()?.legacyCashout?.walletId;
+    if (!walletId) return;
+
+    const isLock = !this.isLegacyCashoutLocked();
+    this.legacyCashoutLockLoading.set(true);
+    const request$ = isLock
+      ? this.walletService.lockWallet(walletId)
+      : this.walletService.unlockWallet(walletId);
+
+    request$.subscribe({
+      next: () => {
+        this.legacyCashoutLockLoading.set(false);
+        this.showLegacyCashoutLockConfirm.set(false);
+        this.messageService.add({
+          severity: 'success',
+          summary: isLock ? 'Locked' : 'Unlocked',
+          detail: isLock
+            ? 'Legacy cashout wallet locked.'
+            : 'Legacy cashout wallet unlocked.',
+        });
+        this.legacyService.loadMemberDetail(this.userId).subscribe();
+      },
+      error: (err: unknown) => {
+        this.legacyCashoutLockLoading.set(false);
+        const http = err as { error?: { message?: string } };
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail:
+            http?.error?.message ??
+            (isLock ? 'Failed to lock wallet' : 'Failed to unlock wallet'),
+        });
+      },
+    });
+  }
+
+  openAddLegacyCashoutFunds(): void {
+    if (this.canAdjustLegacyCashout()) {
+      this.addLegacyCashoutFundsVisible.set(true);
+    }
+  }
+
+  openRemoveLegacyCashoutFunds(): void {
+    if (this.canAdjustLegacyCashout()) {
+      this.removeLegacyCashoutFundsVisible.set(true);
+    }
+  }
+
+  onLegacyCashoutFundsAdjusted(): void {
+    this.addLegacyCashoutFundsVisible.set(false);
+    this.removeLegacyCashoutFundsVisible.set(false);
+    this.legacyService.loadMemberDetail(this.userId).subscribe();
   }
 
   statusClass(status: string | undefined): string {
