@@ -356,6 +356,32 @@ export function readLegacyBalance(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function readLegacyWalletSnapshot(
+  raw: Record<string, unknown>,
+  key: 'legacyCashout' | 'legacyVoucher',
+): Record<string, unknown> | null | undefined {
+  const nested = raw['wallets'];
+  if (nested && typeof nested === 'object') {
+    const fromWallets = (nested as Record<string, unknown>)[key];
+    if (fromWallets && typeof fromWallets === 'object') {
+      return fromWallets as Record<string, unknown>;
+    }
+  }
+  const top = raw[key];
+  if (top && typeof top === 'object') {
+    return top as Record<string, unknown>;
+  }
+  return undefined;
+}
+
+function readLegacyWalletId(snap: Record<string, unknown> | null | undefined): string | undefined {
+  if (!snap) return undefined;
+  if (typeof snap['walletId'] === 'string') return snap['walletId'];
+  if (typeof snap['wallet_id'] === 'string') return snap['wallet_id'];
+  if (typeof snap['id'] === 'string') return snap['id'];
+  return undefined;
+}
+
 export function extractLegacyWalletFields(
   raw: Record<string, unknown>,
 ): Pick<
@@ -363,8 +389,8 @@ export function extractLegacyWalletFields(
   'legacyCashoutBalance' | 'legacyVoucherBalance' | 'legacyCashout' | 'legacyVoucher' | 'currency'
 > {
   const currency = (raw['currency'] as LegacyCurrency | undefined) ?? undefined;
-  const cashoutSnap = raw['legacyCashout'] as Record<string, unknown> | null | undefined;
-  const voucherSnap = raw['legacyVoucher'] as Record<string, unknown> | null | undefined;
+  const cashoutSnap = readLegacyWalletSnapshot(raw, 'legacyCashout');
+  const voucherSnap = readLegacyWalletSnapshot(raw, 'legacyVoucher');
 
   const legacyCashoutBalance =
     readLegacyBalance(raw['legacyCashoutBalance']) ??
@@ -377,12 +403,9 @@ export function extractLegacyWalletFields(
     readLegacyBalance(voucherSnap?.['balance']);
 
   const legacyCashout =
-    cashoutSnap && typeof cashoutSnap === 'object'
+    cashoutSnap
       ? {
-          walletId:
-            typeof cashoutSnap['walletId'] === 'string'
-              ? cashoutSnap['walletId']
-              : undefined,
+          walletId: readLegacyWalletId(cashoutSnap),
           balance: readLegacyBalance(cashoutSnap['balance']) ?? legacyCashoutBalance ?? 0,
           status: cashoutSnap['status'] as LegacyWalletStatus | undefined,
           currency: (cashoutSnap['currency'] as LegacyCurrency | undefined) ?? currency,
@@ -392,12 +415,9 @@ export function extractLegacyWalletFields(
         : null;
 
   const legacyVoucher =
-    voucherSnap && typeof voucherSnap === 'object'
+    voucherSnap
       ? {
-          walletId:
-            typeof voucherSnap['walletId'] === 'string'
-              ? voucherSnap['walletId']
-              : undefined,
+          walletId: readLegacyWalletId(voucherSnap),
           balance: readLegacyBalance(voucherSnap['balance']) ?? legacyVoucherBalance ?? 0,
           status: voucherSnap['status'] as LegacyWalletStatus | undefined,
           currency: (voucherSnap['currency'] as LegacyCurrency | undefined) ?? currency,

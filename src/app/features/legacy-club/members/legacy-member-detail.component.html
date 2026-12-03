@@ -341,7 +341,7 @@
                   <p class="text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
                     Legacy account
                   </p>
-                  @if (m.legacyCashout?.walletId) {
+                  @if (legacyCashoutWalletId()) {
                     <span
                       class="text-[10px] font-semibold tracking-[0.08em] uppercase px-2 py-0.5 rounded-md shrink-0"
                       [class]="legacyCashoutStatusClass()">
@@ -352,10 +352,10 @@
                 <p class="text-2xl font-bold text-mlm-text tabular-nums tracking-tight">
                   {{ formatMoney(cashoutBalance(), m.legacyCashout?.currency ?? m.currency) }}
                 </p>
-                @if (m.legacyCashout?.walletId) {
+                @if (legacyCashoutWalletId(); as cashoutWalletId) {
                   <div class="mt-3 flex flex-wrap items-center gap-2">
                     <a
-                      [routerLink]="['/admin/wallets', m.legacyCashout?.walletId]"
+                      [routerLink]="['/admin/wallets', cashoutWalletId]"
                       class="inline-flex items-center gap-1 text-xs text-mlm-primary hover:underline">
                       View ledger
                       <i class="pi pi-external-link text-[10px]" aria-hidden="true"></i>

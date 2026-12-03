@@ -111,13 +111,19 @@ export class LegacyMemberDetailComponent implements OnInit {
   canLockLegacyCashout = computed(
     () =>
       this.permission.hasPermission('users.lock_wallet') &&
-      !!this.detail()?.legacyCashout?.walletId,
+      !!this.legacyCashoutWalletId(),
   );
 
   canAdjustLegacyCashout = computed(
     () =>
-      this.permission.hasPermission('wallets.adjust_funds') &&
-      !!this.detail()?.legacyCashout?.walletId,
+      this.permission.hasAnyPermission(
+        'wallets.adjust_funds',
+        'users.wallet_adjust',
+      ) && !!this.legacyCashoutWalletId(),
+  );
+
+  legacyCashoutWalletId = computed(
+    () => this.detail()?.legacyCashout?.walletId ?? null,
   );
 
   isLegacyCashoutLocked = computed(
