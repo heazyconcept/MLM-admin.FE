@@ -40,6 +40,8 @@ const WALLET_TYPE_LABELS: Record<AdminFundWalletType, string> = {
   VOUCHER: 'Product Voucher wallet',
   CASH: 'Cash wallet',
   AUTOSHIP: 'Autoship wallet',
+  LEGACY_CASHOUT: 'Legacy account (cashout)',
+  LEGACY_VOUCHER: 'Legacy product voucher',
 };
 
 const ALL_WALLET_TYPES: AdminFundWalletType[] = [
@@ -47,6 +49,8 @@ const ALL_WALLET_TYPES: AdminFundWalletType[] = [
   'VOUCHER',
   'CASH',
   'AUTOSHIP',
+  'LEGACY_CASHOUT',
+  'LEGACY_VOUCHER',
 ];
 
 function mapWalletType(walletType: string): AdminFundWalletType {
@@ -56,6 +60,8 @@ function mapWalletType(walletType: string): AdminFundWalletType {
     CASH: 'CASH',
     VOUCHER: 'VOUCHER',
     AUTOSHIP: 'AUTOSHIP',
+    LEGACY_CASHOUT: 'LEGACY_CASHOUT',
+    LEGACY_VOUCHER: 'LEGACY_VOUCHER',
   };
   return map[normalized] ?? 'CASH';
 }

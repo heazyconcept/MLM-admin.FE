@@ -187,7 +187,13 @@ export interface CreditVolumeResponse {
   message: string;
 }
 
-export type AdminFundWalletType = 'REGISTRATION' | 'CASH' | 'VOUCHER' | 'AUTOSHIP';
+export type AdminFundWalletType =
+  | 'REGISTRATION'
+  | 'CASH'
+  | 'VOUCHER'
+  | 'AUTOSHIP'
+  | 'LEGACY_CASHOUT'
+  | 'LEGACY_VOUCHER';
 
 export interface AdminFundWalletRequest {
   walletType: AdminFundWalletType;
