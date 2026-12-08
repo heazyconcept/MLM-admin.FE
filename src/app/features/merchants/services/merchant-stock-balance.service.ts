@@ -37,6 +37,8 @@ export interface MerchantStockProductItem {
   currentBalance: number;
   authorizedQuantity: number;
   stockQuantity: number;
+  /** False when product was removed from merchant-type catalogue. */
+  isActive?: boolean;
 }
 
 export interface MerchantStockBalanceDetail extends MerchantStockBalanceRow {
@@ -96,7 +98,12 @@ export class MerchantStockBalanceService {
           return {
             ...res,
             byCategory: Array.isArray(res.byCategory) ? res.byCategory : [],
-            items: Array.isArray(res.items) ? res.items : [],
+            items: Array.isArray(res.items)
+              ? res.items.map((item) => ({
+                  ...item,
+                  isActive: item.isActive !== false,
+                }))
+              : [],
           };
         }),
         catchError(() => of(null))

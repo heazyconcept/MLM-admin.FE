@@ -526,7 +526,7 @@
               [label]="refillLoading() ? 'Restocking...' : 'Restock'"
               [icon]="refillLoading() ? 'pi pi-spin pi-spinner' : 'pi pi-box'"
               class="p-button-outlined"
-              [disabled]="refillLoading()"
+              [disabled]="refillLoading() || loadingCategoryConfigs()"
               (click)="onRefill()">
             </button>
           }

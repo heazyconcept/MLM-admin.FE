@@ -55,6 +55,7 @@ export class MerchantStockBalanceDetailComponent implements OnInit {
   productHeaders = signal([
     'Product',
     'Category',
+    'Catalogue',
     'Allocated',
     'Fulfilled',
     'Balance',
@@ -112,5 +113,9 @@ export class MerchantStockBalanceDetailComponent implements OnInit {
 
   hasQuantityMismatch(item: MerchantStockProductItem): boolean {
     return item.authorizedQuantity !== item.stockQuantity;
+  }
+
+  isCatalogueUnavailable(item: MerchantStockProductItem): boolean {
+    return item.isActive === false;
   }
 }
