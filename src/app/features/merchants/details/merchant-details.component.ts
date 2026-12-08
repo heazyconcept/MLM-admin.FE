@@ -541,18 +541,22 @@ export class MerchantDetailsComponent implements OnInit {
     const products = this.productService.products();
     const items = Array.isArray(config?.onboardingItems) ? config!.onboardingItems : [];
     this.refillRows.set(
-      items.map((item) => {
-        const product = products.find((p) => p.id === item.productId);
-        const configDefaultQuantity = Math.max(1, Number(item.quantity) || 1);
-        return {
-          productId: item.productId,
-          productName: product?.name ?? item.productName ?? item.productId,
-          quantity: configDefaultQuantity,
-          configDefaultQuantity,
-          available: Math.max(0, Number(product?.adminPoolQuantity ?? 0)),
-          selected: false,
-        };
-      })
+      items
+        .map((item) => {
+          const product = products.find((p) => p.id === item.productId);
+          const configDefaultQuantity = Math.max(1, Number(item.quantity) || 1);
+          return {
+            productId: item.productId,
+            productName: product?.name ?? item.productName ?? item.productId,
+            quantity: configDefaultQuantity,
+            configDefaultQuantity,
+            available: Math.max(0, Number(product?.adminPoolQuantity ?? 0)),
+            selected: false,
+            productStatus: product?.status ?? 'INACTIVE',
+          };
+        })
+        .filter((row) => row.productStatus === 'ACTIVE')
+        .map(({ productStatus: _status, ...row }) => row)
     );
   }
 
