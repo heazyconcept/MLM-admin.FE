@@ -517,16 +517,23 @@ export class MerchantDetailsComponent implements OnInit {
   onSuspend() { this.showSuspendModal.set(true); }
   onReactivate() { this.showReactivateModal.set(true); }
   onRefill() {
-    this.initRefillRows();
-    if (this.refillRows().length === 0) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'No Onboarding Products',
-        detail: 'This merchant type has no onboarding products configured for restock.',
-      });
-      return;
-    }
-    this.showRefillModal.set(true);
+    this.categoryConfigService.loadConfigs().subscribe(() => {
+      const error = this.categoryConfigService.error();
+      if (error) {
+        this.messageService.add({ severity: 'error', summary: 'Could not load catalogue', detail: error });
+        return;
+      }
+      this.initRefillRows();
+      if (this.refillRows().length === 0) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'No Onboarding Products',
+          detail: 'This merchant type has no onboarding products configured for restock.',
+        });
+        return;
+      }
+      this.showRefillModal.set(true);
+    });
   }
 
   private initRefillRows(): void {
