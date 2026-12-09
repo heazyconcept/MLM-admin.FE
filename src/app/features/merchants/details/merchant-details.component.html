@@ -224,7 +224,7 @@
         <div class="px-6 py-6 pb-8">
           <label class="block text-sm font-medium text-gray-700 mb-2">Available Products</label>
 
-          @if (loadingProducts()) {
+          @if (restockCatalogLoading()) {
             <!-- Loading state -->
             <div class="relative w-full">
               <div class="w-full h-[42px] px-4 rounded-lg border border-gray-200 bg-gray-50/50 flex items-center justify-between text-sm text-gray-400">
@@ -235,7 +235,7 @@
                 <i class="pi pi-chevron-down text-xs text-gray-300"></i>
               </div>
             </div>
-          } @else if (availableProducts().length === 0) {
+          } @else if (assignableProducts().length === 0) {
             <!-- Empty state -->
             <div class="w-full h-[42px] px-4 rounded-lg border border-red-200 bg-red-50 flex items-center text-sm text-red-600">
               <i class="pi pi-exclamation-circle mr-2"></i>
@@ -249,7 +249,7 @@
                 (change)="onAssignProductSelectionChange($event)"
                 class="w-full h-[42px] pl-4 pr-10 rounded-lg border border-gray-300 text-sm text-gray-900 bg-white hover:border-indigo-400 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 appearance-none transition-all shadow-sm cursor-pointer">
                 <option value="" disabled selected>-- Choose a product --</option>
-                @for (product of availableProducts(); track product.id) {
+                @for (product of assignableProducts(); track product.id) {
                   <option [value]="product.id">
                     {{ product.name }} ({{ product.sku }})
                   </option>
