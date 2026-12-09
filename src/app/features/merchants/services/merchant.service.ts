@@ -83,6 +83,16 @@ interface MerchantRefillResponse {
   allocationIds?: string[];
 }
 
+export interface MerchantRestockProduct {
+  id: string;
+  name: string;
+  sku: string;
+}
+
+interface MerchantRestockProductsResponse {
+  items: MerchantRestockProduct[];
+}
+
 export interface MerchantRefillItem {
   productId: string;
   quantity: number;
@@ -207,6 +217,14 @@ export class MerchantService {
 
   refillMerchant(id: string, body: MerchantRefillRequest): Observable<MerchantRefillResponse> {
     return this.api.post<MerchantRefillResponse>(`admin/merchants/${id}/refill`, body);
+  }
+
+  getRestockProducts(merchantId: string): Observable<MerchantRestockProduct[]> {
+    return this.api
+      .get<MerchantRestockProductsResponse>(
+        `admin/merchants/${merchantId}/restock-products`,
+      )
+      .pipe(map((res) => (Array.isArray(res?.items) ? res.items : [])));
   }
 
   // ---------- Products ----------

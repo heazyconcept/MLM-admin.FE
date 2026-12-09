@@ -2,7 +2,13 @@ import { Component, inject, signal, computed, ChangeDetectionStrategy, OnInit } 
 import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { MerchantService, Merchant, MerchantStatus, MerchantRefillItem } from '../services/merchant.service';
+import {
+  MerchantService,
+  Merchant,
+  MerchantStatus,
+  MerchantRefillItem,
+  MerchantRestockProduct,
+} from '../services/merchant.service';
 import {
   MerchantAllocationService,
   MerchantAllocation,
@@ -111,11 +117,11 @@ export class MerchantDetailsComponent implements OnInit {
 
   // Product management state
   selectedProduct = signal<Product | null>(null);
-  availableProducts = computed(() => {
-    const allProducts = this.productService.products();
-    const assignedIds = new Set(this.merchant()?.products.map(p => p.productId) ?? []);
-    // Filter to show only ACTIVE products not already assigned
-    return allProducts.filter(p => p.status === 'ACTIVE' && !assignedIds.has(p.id));
+  restockCatalogProducts = signal<MerchantRestockProduct[]>([]);
+  restockCatalogLoading = signal(false);
+  assignableProducts = computed(() => {
+    const assignedIds = new Set(this.merchant()?.products.map((p) => p.productId) ?? []);
+    return this.restockCatalogProducts().filter((p) => !assignedIds.has(p.id));
   });
   loadingProducts = this.productService.loadingProducts;
   productToRemove = signal<{ id: string; name: string } | null>(null);
@@ -517,46 +523,70 @@ export class MerchantDetailsComponent implements OnInit {
   onSuspend() { this.showSuspendModal.set(true); }
   onReactivate() { this.showReactivateModal.set(true); }
   onRefill() {
+    const merchantId = this.merchant()?.id;
+    if (!merchantId) return;
+
     this.categoryConfigService.loadConfigs().subscribe(() => {
       const error = this.categoryConfigService.error();
       if (error) {
         this.messageService.add({ severity: 'error', summary: 'Could not load catalogue', detail: error });
         return;
       }
-      this.initRefillRows();
-      if (this.refillRows().length === 0) {
-        this.messageService.add({
-          severity: 'warn',
-          summary: 'No Onboarding Products',
-          detail: 'This merchant type has no onboarding products configured for restock.',
-        });
-        return;
-      }
-      this.showRefillModal.set(true);
+
+      this.loadRestockCatalog(merchantId, () => {
+        this.buildRefillRowsFromCatalog();
+        if (this.refillRows().length === 0) {
+          this.messageService.add({
+            severity: 'warn',
+            summary: 'No restock products',
+            detail: 'No active catalog products are available for this merchant.',
+          });
+          return;
+        }
+        this.showRefillModal.set(true);
+      });
     });
   }
 
-  private initRefillRows(): void {
+  private loadRestockCatalog(merchantId: string, onSuccess?: () => void): void {
+    this.restockCatalogLoading.set(true);
+    this.merchantService.getRestockProducts(merchantId).subscribe({
+      next: (items) => {
+        this.restockCatalogLoading.set(false);
+        this.restockCatalogProducts.set(items);
+        onSuccess?.();
+      },
+      error: (err) => {
+        this.restockCatalogLoading.set(false);
+        this.restockCatalogProducts.set([]);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Could not load restock products',
+          detail: err?.error?.message ?? 'Failed to load merchant catalog products.',
+        });
+      },
+    });
+  }
+
+  private buildRefillRowsFromCatalog(): void {
     const config = this.merchantCategoryConfig();
     const products = this.productService.products();
-    const items = Array.isArray(config?.onboardingItems) ? config!.onboardingItems : [];
+    const onboarding = Array.isArray(config?.onboardingItems) ? config!.onboardingItems : [];
+
     this.refillRows.set(
-      items
-        .map((item) => {
-          const product = products.find((p) => p.id === item.productId);
-          const configDefaultQuantity = Math.max(1, Number(item.quantity) || 1);
-          return {
-            productId: item.productId,
-            productName: product?.name ?? item.productName ?? item.productId,
-            quantity: configDefaultQuantity,
-            configDefaultQuantity,
-            available: Math.max(0, Number(product?.adminPoolQuantity ?? 0)),
-            selected: false,
-            productStatus: product?.status ?? 'INACTIVE',
-          };
-        })
-        .filter((row) => row.productStatus === 'ACTIVE')
-        .map(({ productStatus: _status, ...row }) => row)
+      this.restockCatalogProducts().map((item) => {
+        const configItem = onboarding.find((entry) => entry.productId === item.id);
+        const adminProduct = products.find((p) => p.id === item.id);
+        const configDefaultQuantity = Math.max(1, Number(configItem?.quantity) || 1);
+        return {
+          productId: item.id,
+          productName: item.name,
+          quantity: configDefaultQuantity,
+          configDefaultQuantity,
+          available: Math.max(0, Number(adminProduct?.adminPoolQuantity ?? 0)),
+          selected: false,
+        };
+      }),
     );
   }
 
@@ -606,9 +636,14 @@ export class MerchantDetailsComponent implements OnInit {
     this.toggleRefillProduct(productId, checked);
   }
 
-  onAssignProduct() { 
+  onAssignProduct() {
+    const merchantId = this.merchant()?.id;
+    if (!merchantId) return;
+
     this.selectedProduct.set(null);
-    this.showAssignProductModal.set(true); 
+    this.loadRestockCatalog(merchantId, () => {
+      this.showAssignProductModal.set(true);
+    });
   }
   onRemoveProduct(productId: string, productName: string) {
     this.productToRemove.set({ id: productId, name: productName });
@@ -617,8 +652,12 @@ export class MerchantDetailsComponent implements OnInit {
 
   onAssignProductSelectionChange(event: Event): void {
     const productId = (event.target as HTMLSelectElement).value;
-    const product = this.availableProducts().find(p => p.id === productId) ?? null;
-    this.selectedProduct.set(product);
+    const item = this.assignableProducts().find((p) => p.id === productId) ?? null;
+    this.selectedProduct.set(
+      item
+        ? ({ id: item.id, name: item.name, sku: item.sku, status: 'ACTIVE' } as Product)
+        : null,
+    );
   }
 
   // Confirmation handlers
@@ -721,6 +760,10 @@ export class MerchantDetailsComponent implements OnInit {
           },
           error: (err) => {
             this.assignProductLoading.set(false);
+            const merchantId = this.merchant()?.id;
+            if (merchantId) {
+              this.loadRestockCatalog(merchantId);
+            }
             this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message ?? 'Failed to assign product' });
           }
         });
@@ -760,6 +803,10 @@ export class MerchantDetailsComponent implements OnInit {
       },
       error: (err) => {
         this.refillLoading.set(false);
+        const merchantId = this.merchant()?.id;
+        if (merchantId) {
+          this.loadRestockCatalog(merchantId, () => this.buildRefillRowsFromCatalog());
+        }
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
