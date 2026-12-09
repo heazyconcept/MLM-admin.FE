@@ -2,10 +2,10 @@
   <p-toast></p-toast>
 
   <!-- ── Scrollable content + sticky footer wrapper ── -->
-  <div class="pb-24 p-8">
+  <div class="pb-28 p-4 sm:p-6 lg:p-8">
 
     <!-- ── Header ── -->
-    <div class="mb-10">
+    <div class="mb-6 sm:mb-8">
       <div class="flex items-center gap-2 mb-4">
         <button
           [routerLink]="['/admin/merchants/category-config']"
@@ -32,8 +32,8 @@
 
     <!-- ── Loading Skeleton ── -->
     @if (loading()) {
-      <div class="max-w-2xl animate-pulse space-y-8">
-        <div class="bg-white rounded-xl border border-slate-200 p-6 space-y-5">
+      <div class="max-w-4xl animate-pulse space-y-8">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 space-y-5">
           @for (i of [1, 2, 3]; track i) {
             <div>
               <div class="w-24 h-2.5 rounded bg-slate-200 mb-3"></div>
@@ -46,13 +46,13 @@
 
     <!-- ── Form ── -->
     @if (!loading() && merchantType()) {
-      <form [formGroup]="form" (ngSubmit)="onSave()" class="max-w-2xl">
+      <form [formGroup]="form" (ngSubmit)="onSave()" class="max-w-4xl">
 
         <!-- Single card, sections divided by border-t -->
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
 
           <!-- ── Section: Commission Rates ── -->
-          <div class="px-6 py-6">
+          <div class="px-4 py-5 sm:px-6 sm:py-6">
             <p class="text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase mb-5">
               Commission Rates
             </p>
@@ -135,7 +135,7 @@
           </div>
 
           <!-- ── Section: Registration Fee & PV ── -->
-          <div class="px-6 py-6 border-t border-slate-100">
+          <div class="px-4 py-5 sm:px-6 sm:py-6 border-t border-slate-100">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
               <!-- Registration Fee -->
@@ -146,7 +146,7 @@
                 <p class="text-xs text-slate-400 mb-4">
                   Amount in NGN (₦). Leave empty to fall back to the system default for this merchant type.
                 </p>
-                <div class="relative max-w-[200px]">
+                <div class="relative w-full sm:max-w-[220px]">
                   <label for="registrationFeeNGN"
                          class="block text-xs font-medium text-slate-600 mb-1.5">
                     Fee (NGN)
@@ -179,7 +179,7 @@
                 <p class="text-xs text-slate-400 mb-4">
                   PV credited to the merchant upon approval. Leave empty to use default (Regional: 100, National: 320, Global: 1,200).
                 </p>
-                <div class="relative max-w-[200px]">
+                <div class="relative w-full sm:max-w-[220px]">
                   <label for="registrationPV"
                          class="block text-xs font-medium text-slate-600 mb-1.5">
                     Registration PV
@@ -201,7 +201,7 @@
           </div>
 
           <!-- ── Section: Onboarding Products ── -->
-          <div class="px-6 py-6 border-t border-slate-100">
+          <div class="px-4 py-5 sm:px-6 sm:py-6 border-t border-slate-100">
             <div class="flex items-start justify-between gap-4 mb-1">
               <p class="text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
                 Onboarding Products
@@ -224,16 +224,16 @@
 
             <!-- Product rows -->
             @if (onboardingItems.length > 0) {
-              <div class="space-y-2.5" formArrayName="onboardingItems">
-                @for (item of onboardingItems.controls; track $index) {
-                  <div class="flex items-end gap-3 p-4 rounded-lg
-                              border border-slate-100 bg-slate-50/60"
-                       [formGroupName]="$index">
+              <div class="space-y-3" formArrayName="onboardingItems">
+                @for (item of onboardingItems.controls; track item; let i = $index) {
+                  <div class="flex flex-col sm:flex-row sm:items-end gap-3 p-3.5 sm:p-4 rounded-lg
+                              border border-slate-200/80 bg-slate-50/70"
+                       [formGroup]="asFormGroup(item)">
 
                     <!-- Product Select -->
-                    <div class="flex-1">
+                    <div class="w-full sm:flex-1 min-w-0">
                       <label class="block text-[10px] font-semibold tracking-wide
-                                   text-slate-400 uppercase mb-1.5">
+                                   text-slate-500 uppercase mb-1.5">
                         Product
                       </label>
                       @if (loadingProducts()) {
@@ -243,53 +243,64 @@
                           Loading products…
                         </div>
                       } @else {
-                        <select
-                          formControlName="productId"
-                          [attr.disabled]="isViewOnly() ? '' : null"
-                          class="w-full h-10 px-3 rounded-lg border border-slate-200
-                                 text-sm text-mlm-text bg-white
-                                 focus:outline-none focus:ring-2 focus:ring-mlm-primary
-                                 appearance-none transition">
-                          <option value="" disabled>Select a product…</option>
-                          @for (product of activeProducts(); track product.id) {
-                            <option [value]="product.id">
-                              {{ product.name }} ({{ product.sku }})
-                            </option>
-                          }
-                        </select>
+                        <div class="relative">
+                          <select
+                            formControlName="productId"
+                            [attr.disabled]="isViewOnly() ? '' : null"
+                            aria-label="Select onboarding product"
+                            class="w-full h-10 pl-3 pr-9 rounded-lg border border-slate-200
+                                   text-sm text-mlm-text bg-white truncate
+                                   focus:outline-none focus:ring-2 focus:ring-mlm-primary
+                                   appearance-none transition">
+                            <option value="" disabled>Select a product…</option>
+                            @for (product of activeProducts(); track product.id) {
+                              <option [value]="product.id">
+                                {{ product.name }} ({{ product.sku }})
+                              </option>
+                            }
+                          </select>
+                          <i class="pi pi-chevron-down text-[11px] text-slate-400 pointer-events-none
+                                    absolute right-3 top-1/2 -translate-y-1/2"></i>
+                        </div>
                       }
                     </div>
 
-                    <!-- Quantity -->
-                    <div class="w-24">
-                      <label class="block text-[10px] font-semibold tracking-wide
-                                   text-slate-400 uppercase mb-1.5">
-                        Qty
-                      </label>
-                      <input
-                        type="number"
-                        formControlName="quantity"
-                        min="1" step="1"
-                        [readonly]="isViewOnly()"
-                        class="w-full h-10 px-3 rounded-lg border border-slate-200
-                               text-sm text-mlm-text bg-white tabular-nums
-                               focus:outline-none focus:ring-2 focus:ring-mlm-primary transition"
-                        placeholder="1" />
-                    </div>
+                    <!-- Quantity + Remove (side-by-side on mobile, inline on desktop) -->
+                    <div class="flex items-end gap-3 w-full sm:w-auto">
+                      <div class="flex-1 sm:flex-none sm:w-28">
+                        <label class="block text-[10px] font-semibold tracking-wide
+                                     text-slate-500 uppercase mb-1.5">
+                          Qty
+                        </label>
+                        <input
+                          type="number"
+                          formControlName="quantity"
+                          min="1" step="1"
+                          [readonly]="isViewOnly()"
+                          aria-label="Onboarding product quantity"
+                          class="w-full h-10 px-3 rounded-lg border border-slate-200
+                                 text-sm text-mlm-text bg-white tabular-nums
+                                 focus:outline-none focus:ring-2 focus:ring-mlm-primary transition"
+                          placeholder="1" />
+                      </div>
 
-                    <!-- Remove -->
-                    @if (!isViewOnly()) {
-                      <button
-                        type="button"
-                        (click)="removeOnboardingItem($index)"
-                        class="h-10 w-10 flex items-center justify-center rounded-lg
-                               border border-slate-200 text-slate-400
-                               hover:border-mlm-error hover:text-mlm-error hover:bg-mlm-red-50
-                               transition-colors duration-150 shrink-0"
-                        pTooltip="Remove">
-                        <i class="pi pi-trash text-xs"></i>
-                      </button>
-                    }
+                      <!-- Remove -->
+                      @if (!isViewOnly()) {
+                        <button
+                          type="button"
+                          (click)="removeOnboardingItem(i)"
+                          aria-label="Remove product"
+                          title="Remove product"
+                          class="h-10 px-3 sm:px-0 sm:w-10 flex items-center justify-center gap-1.5 rounded-lg
+                                 border border-slate-200 bg-white text-slate-500
+                                 hover:border-mlm-error hover:text-mlm-error hover:bg-mlm-red-50
+                                 active:bg-mlm-red-50 active:text-mlm-error
+                                 transition-colors duration-150 shrink-0">
+                          <i class="pi pi-trash text-xs"></i>
+                          <span class="text-xs font-medium sm:hidden">Remove</span>
+                        </button>
+                      }
+                    </div>
                   </div>
                 }
               </div>
@@ -317,33 +328,32 @@
   <!-- ── Sticky Footer (view-only hides this entirely) ── -->
   @if (!loading() && merchantType() && !isViewOnly()) {
     <div class="fixed bottom-0 left-0 right-0 z-10
-                border-t border-slate-200 bg-white/90 backdrop-blur-sm">
-      <div class="max-w-2xl mx-auto px-8 py-4 flex items-center justify-between gap-4">
+                border-t border-slate-200 bg-white/95 backdrop-blur-sm">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between gap-3">
 
         <p class="text-xs text-slate-400 hidden sm:block">
           Changes apply immediately on save.
         </p>
 
-        <div class="flex items-center gap-3 ml-auto">
+        <div class="flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto sm:ml-auto">
           <button
             type="button"
             (click)="onCancel()"
-            class="h-9 px-5 rounded-lg border border-slate-300 text-sm font-medium
+            class="h-10 sm:h-9 px-4 sm:px-5 rounded-lg border border-slate-300 text-sm font-medium
                    text-mlm-secondary hover:text-mlm-text hover:border-slate-400
-                   bg-white transition-colors duration-150">
+                   bg-white transition-colors duration-150 flex-1 sm:flex-none">
             Cancel
           </button>
 
           <button
-            type="submit"
-            form="configForm"
+            type="button"
             (click)="onSave()"
             [disabled]="form.invalid || saving()"
-            class="h-9 px-5 rounded-lg text-sm font-semibold text-white
+            class="h-10 sm:h-9 px-4 sm:px-5 rounded-lg text-sm font-semibold text-white
                    bg-mlm-primary border border-mlm-primary
                    hover:bg-brand-green-dark hover:border-brand-green-dark
                    disabled:opacity-40 disabled:cursor-not-allowed
-                   transition-colors duration-150 flex items-center gap-2">
+                   transition-colors duration-150 flex items-center justify-center gap-2 flex-[2] sm:flex-none">
             @if (saving()) {
               <i class="pi pi-spin pi-spinner text-xs"></i>
               Saving…
