@@ -9,7 +9,14 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
-import { ReactiveFormsModule, FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
+import {
+  ReactiveFormsModule,
+  FormBuilder,
+  FormGroup,
+  FormArray,
+  AbstractControl,
+  Validators,
+} from '@angular/forms';
 import { MerchantCategoryConfigService } from '../services/merchant-category-config.service';
 import { AdminProductsService } from '../../products/services/admin-products.service';
 import {
@@ -74,8 +81,8 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
     }
     this.merchantType.set(type);
     
-    // Show info toast if not view-only
-    if (!this.isViewOnly()) {
+    // Show info toast if view-only
+    if (this.isViewOnly()) {
       this.messageService.add({
         severity: 'info',
         summary: 'View-Only Mode',
@@ -157,12 +164,21 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
       quantity: [item?.quantity ?? 1, [Validators.required, Validators.min(1)]],
     });
     this.onboardingItems.push(group);
+    this.onboardingItems.markAsDirty();
+    this.form.updateValueAndValidity();
     this.cdr.markForCheck();
   }
 
   removeOnboardingItem(index: number) {
+    if (index < 0 || index >= this.onboardingItems.length) return;
     this.onboardingItems.removeAt(index);
+    this.onboardingItems.markAsDirty();
+    this.form.updateValueAndValidity();
     this.cdr.markForCheck();
+  }
+
+  asFormGroup(control: AbstractControl): FormGroup {
+    return control as FormGroup;
   }
 
   getProductName(productId: string): string {
