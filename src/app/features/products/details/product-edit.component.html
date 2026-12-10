@@ -234,10 +234,10 @@
                   <div>
                     <label
                       class="block text-xs font-medium text-slate-600 mb-1.5"
-                      >Merchant PV</label
+                      >Regional merchant MPV</label
                     >
                     <p-inputNumber
-                      formControlName="merchantPv"
+                      formControlName="regionalMerchantPv"
                       mode="decimal"
                       [min]="0"
                       [minFractionDigits]="0"
@@ -246,7 +246,43 @@
                     >
                     </p-inputNumber>
                     <p class="text-[10px] text-slate-400 mt-1">
-                      Credited to the pickup or delivery merchant who hands this product out (per unit).
+                      Per unit when a Regional merchant fulfills
+                    </p>
+                  </div>
+                  <div>
+                    <label
+                      class="block text-xs font-medium text-slate-600 mb-1.5"
+                      >National merchant MPV</label
+                    >
+                    <p-inputNumber
+                      formControlName="nationalMerchantPv"
+                      mode="decimal"
+                      [min]="0"
+                      [minFractionDigits]="0"
+                      [maxFractionDigits]="2"
+                      styleClass="w-full !h-10 !text-sm !rounded-lg"
+                    >
+                    </p-inputNumber>
+                    <p class="text-[10px] text-slate-400 mt-1">
+                      Per unit when a National merchant fulfills
+                    </p>
+                  </div>
+                  <div>
+                    <label
+                      class="block text-xs font-medium text-slate-600 mb-1.5"
+                      >Global merchant MPV</label
+                    >
+                    <p-inputNumber
+                      formControlName="globalMerchantPv"
+                      mode="decimal"
+                      [min]="0"
+                      [minFractionDigits]="0"
+                      [maxFractionDigits]="2"
+                      styleClass="w-full !h-10 !text-sm !rounded-lg"
+                    >
+                    </p-inputNumber>
+                    <p class="text-[10px] text-slate-400 mt-1">
+                      Per unit when a Global merchant fulfills (pickup/delivery hand-out)
                     </p>
                   </div>
                 </div>
@@ -520,9 +556,11 @@
                   </span>
                 </div>
                 <div class="flex justify-between items-baseline">
-                  <span class="text-xs text-slate-400">Merchant PV</span>
+                  <span class="text-xs text-slate-400">Merchant MPV (R / N / G)</span>
                   <span class="text-xs font-mono font-semibold text-mlm-text">
-                    {{ product()?.currentPrice?.merchantPv ?? 0 }}
+                    {{ product()?.currentPrice?.regionalMerchantPv ?? 0 }} /
+                    {{ product()?.currentPrice?.nationalMerchantPv ?? 0 }} /
+                    {{ product()?.currentPrice?.globalMerchantPv ?? 0 }}
                   </span>
                 </div>
                 @if (priceIsScheduled()) {
@@ -568,7 +606,11 @@
                       </span>
                     </div>
                     <p class="text-[10px] text-slate-400 mt-0.5">
-                      PV {{ entry.pv }} · DRPV {{ entry.directReferralPv }} · CPV {{ entry.cpv }} · MPV {{ entry.merchantPv }}
+                      PV {{ entry.pv }} · DRPV {{ entry.directReferralPv }} · CPV {{ entry.cpv }}
+                    </p>
+                    <p class="text-[10px] text-slate-400 mt-0.5">
+                      MPV R {{ entry.regionalMerchantPv ?? 0 }} · N
+                      {{ entry.nationalMerchantPv ?? 0 }} · G {{ entry.globalMerchantPv ?? 0 }}
                     </p>
                     @if (!entry.effectiveTo) {
                       <span

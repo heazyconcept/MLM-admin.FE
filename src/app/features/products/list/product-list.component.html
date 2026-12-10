@@ -160,15 +160,21 @@
               {{ (row.currentPrice?.nonMemberBasePrice | currency:'NGN':'symbol-narrow') || '—' }}
             </td>
 
-            <!-- PV / DRPV / CPV / Admin Pool — monospaced, no color -->
+            <!-- PV / tier MPV / CPV / Admin Pool — monospaced, no color -->
             <td class="px-5 py-3.5 text-sm font-mono font-semibold text-mlm-text tabular-nums text-center">
               {{ row.currentPrice?.pv ?? 0 }}
             </td>
             <td class="px-5 py-3.5 text-sm font-mono font-semibold text-mlm-text tabular-nums text-center">
-              {{ row.currentPrice?.cpv ?? 0 }}
+              {{ row.currentPrice?.regionalMerchantPv ?? 0 }}
             </td>
             <td class="px-5 py-3.5 text-sm font-mono font-semibold text-mlm-text tabular-nums text-center">
-              {{ row.currentPrice?.merchantPv ?? 0 }}
+              {{ row.currentPrice?.nationalMerchantPv ?? 0 }}
+            </td>
+            <td class="px-5 py-3.5 text-sm font-mono font-semibold text-mlm-text tabular-nums text-center">
+              {{ row.currentPrice?.globalMerchantPv ?? 0 }}
+            </td>
+            <td class="px-5 py-3.5 text-sm font-mono font-semibold text-mlm-text tabular-nums text-center">
+              {{ row.currentPrice?.cpv ?? 0 }}
             </td>
             <td class="px-5 py-3.5 text-sm font-mono font-semibold text-mlm-text tabular-nums text-center">
               {{ row.adminPoolQuantity ?? 0 }}

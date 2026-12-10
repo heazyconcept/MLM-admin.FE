@@ -110,12 +110,39 @@ Each history row includes `directReferralPv`, `merchantPv`, alongside `pv` and `
 
 **Merchant fulfillment PV:** Snapshotted on each order line as `items[].merchantPv`. Backend credits total `Σ (merchantPv × quantity)` to the fulfilling merchant on hand-out (`MERCHANT_PRODUCT_PV` CPV source). See HerbApi `merchant-fulfillment.service.ts`.
 
+### Merchant product volume (MPV) by merchant tier (2026-12)
+
+Product prices replace a single `merchantPv` with three numeric fields (per unit fulfilled by that tier):
+
+| Field | Meaning |
+|--------|---------|
+| `regionalMerchantPv` | Credited when a **Regional** merchant fulfills |
+| `nationalMerchantPv` | Credited when a **National** merchant fulfills |
+| `globalMerchantPv` | Credited when a **Global** merchant fulfills |
+
+**Write:** include all three in `POST /admin/products` (with initial price) and `POST /admin/products/:id/price`. Values ≥ 0, up to two decimal places. Send explicit `0` to stop awarding PV for a tier. On a price revision, omitted tier fields carry forward from the previous price (first price defaults omitted tiers to `0`).
+
+**Read:** admin list/detail/price history, marketplace `currentPrice`, and cart product snapshots expose all three. Order line items still expose resolved `merchantPv` (per-unit rate for the assigned merchant tier at fulfillment).
+
+Handoff: [merchant-catalog-frontend (1).md](c:/Users/HP/Downloads/merchant-catalog-frontend%20(1).md) — Product PV by merchant tier.
+
 **Admin UI checklist**
 
-- [x] Product edit price form: `pv`, `directReferralPv`, `cpv`, **`merchantPv`** with help text.
-- [ ] Price history: show MPV.
-- [ ] Order detail: show MPV per line.
+- [x] Product create/edit price form: `pv`, `directReferralPv`, `cpv` with buyer / sponsor / community help text.
+- [x] Price form: `regionalMerchantPv`, `nationalMerchantPv`, `globalMerchantPv` with tier help text.
+- [x] Price history and current-price summary: R / N / G MPV; catalog list columns for tier MPV.
+- [x] Order detail: `items[].merchantPv` per line (resolved rate at fulfillment).
 - [ ] Do not show product `cpv` as “buyer CPV” on consumer-facing copy.
+
+**Catalog smoke verify (unchanged)**
+
+| Check | Surface |
+|-------|---------|
+| `availableMerchantTypes` label | User shop card + detail |
+| Tier purchase gate | User shop when merchant active |
+| `GET admin/merchants/:id/restock-products` | Admin Restock modal |
+| Assign picker excludes assigned IDs | Admin merchant detail |
+| Full `onboardingItems` on category config PUT | Admin category config |
 
 ---
 

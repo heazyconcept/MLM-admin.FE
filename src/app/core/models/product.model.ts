@@ -10,7 +10,12 @@ export interface ProductPrice {
   pv: number;
   directReferralPv: number;
   cpv: number;
-  merchantPv: number;
+  /** Merchant product volume per unit when a Regional merchant fulfills. */
+  regionalMerchantPv: number;
+  /** Merchant product volume per unit when a National merchant fulfills. */
+  nationalMerchantPv: number;
+  /** Merchant product volume per unit when a Global merchant fulfills. */
+  globalMerchantPv: number;
   effectiveFrom: string;
   effectiveTo?: string | null;
   createdAt: string;
