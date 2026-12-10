@@ -104,11 +104,38 @@ If `basePrice` is present, `pv`, `directReferralPv`, and `cpv` should be sent (v
 
 Each history row includes `directReferralPv` alongside `pv` and `cpv`.
 
+### Merchant product volume (MPV) by merchant tier (2026-12)
+
+Product prices replace a single `merchantPv` with three numeric fields (per unit fulfilled by that tier):
+
+| Field | Meaning |
+|--------|---------|
+| `regionalMerchantPv` | Credited when a **Regional** merchant fulfills |
+| `nationalMerchantPv` | Credited when a **National** merchant fulfills |
+| `globalMerchantPv` | Credited when a **Global** merchant fulfills |
+
+**Write:** include all three in `POST /admin/products` (with initial price) and `POST /admin/products/:id/price`. Values ≥ 0, up to two decimal places. Send explicit `0` to stop awarding PV for a tier. On a price revision, omitted tier fields carry forward from the previous price (first price defaults omitted tiers to `0`).
+
+**Read:** admin list/detail/price history, marketplace `currentPrice`, and cart product snapshots expose all three. Order line items still expose resolved `merchantPv` (per-unit rate for the assigned merchant tier at fulfillment).
+
+Handoff: [merchant-catalog-frontend (1).md](c:/Users/HP/Downloads/merchant-catalog-frontend%20(1).md) — Product PV by merchant tier.
+
 **Admin UI checklist**
 
 - [ ] Product create/edit price form: three numeric fields (`pv`, `directReferralPv`, `cpv`) with short help text (buyer / sponsor / community).
-- [ ] Price history table: column for `directReferralPv`.
+- [ ] Price form: `regionalMerchantPv`, `nationalMerchantPv`, `globalMerchantPv` with tier help text.
+- [ ] Price history table: column for `directReferralPv`; history and current-price summary show R / N / G MPV.
 - [ ] Do not show product `cpv` as “buyer CPV” on consumer-facing copy.
+
+**Catalog smoke verify (unchanged)**
+
+| Check | Surface |
+|-------|---------|
+| `availableMerchantTypes` label | User shop card + detail |
+| Tier purchase gate | User shop when merchant active |
+| `GET admin/merchants/:id/restock-products` | Admin Restock modal |
+| Assign picker excludes assigned IDs | Admin merchant detail |
+| Full `onboardingItems` on category config PUT | Admin category config |
 
 ---
 

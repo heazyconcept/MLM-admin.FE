@@ -231,6 +231,60 @@
                     </p-inputNumber>
                     <p class="text-[10px] text-slate-400 mt-1">Split among matrix uplines (not the buyer)</p>
                   </div>
+                  <div>
+                    <label
+                      class="block text-xs font-medium text-slate-600 mb-1.5"
+                      >Regional merchant MPV</label
+                    >
+                    <p-inputNumber
+                      formControlName="regionalMerchantPv"
+                      mode="decimal"
+                      [min]="0"
+                      [minFractionDigits]="0"
+                      [maxFractionDigits]="2"
+                      styleClass="w-full !h-10 !text-sm !rounded-lg"
+                    >
+                    </p-inputNumber>
+                    <p class="text-[10px] text-slate-400 mt-1">
+                      Per unit when a Regional merchant fulfills
+                    </p>
+                  </div>
+                  <div>
+                    <label
+                      class="block text-xs font-medium text-slate-600 mb-1.5"
+                      >National merchant MPV</label
+                    >
+                    <p-inputNumber
+                      formControlName="nationalMerchantPv"
+                      mode="decimal"
+                      [min]="0"
+                      [minFractionDigits]="0"
+                      [maxFractionDigits]="2"
+                      styleClass="w-full !h-10 !text-sm !rounded-lg"
+                    >
+                    </p-inputNumber>
+                    <p class="text-[10px] text-slate-400 mt-1">
+                      Per unit when a National merchant fulfills
+                    </p>
+                  </div>
+                  <div>
+                    <label
+                      class="block text-xs font-medium text-slate-600 mb-1.5"
+                      >Global merchant MPV</label
+                    >
+                    <p-inputNumber
+                      formControlName="globalMerchantPv"
+                      mode="decimal"
+                      [min]="0"
+                      [minFractionDigits]="0"
+                      [maxFractionDigits]="2"
+                      styleClass="w-full !h-10 !text-sm !rounded-lg"
+                    >
+                    </p-inputNumber>
+                    <p class="text-[10px] text-slate-400 mt-1">
+                      Per unit when a Global merchant fulfills
+                    </p>
+                  </div>
                 </div>
 
                 <div>
@@ -501,6 +555,14 @@
                     {{ product()?.currentPrice?.cpv }}
                   </span>
                 </div>
+                <div class="flex justify-between items-baseline">
+                  <span class="text-xs text-slate-400">Merchant MPV (R / N / G)</span>
+                  <span class="text-xs font-mono font-semibold text-mlm-text">
+                    {{ product()?.currentPrice?.regionalMerchantPv ?? 0 }} /
+                    {{ product()?.currentPrice?.nationalMerchantPv ?? 0 }} /
+                    {{ product()?.currentPrice?.globalMerchantPv ?? 0 }}
+                  </span>
+                </div>
                 @if (priceIsScheduled()) {
                   <p
                     class="text-[11px] text-amber-600 pt-1 flex items-center gap-1.5"
@@ -545,6 +607,10 @@
                     </div>
                     <p class="text-[10px] text-slate-400 mt-0.5">
                       PV {{ entry.pv }} · DRPV {{ entry.directReferralPv }} · CPV {{ entry.cpv }}
+                    </p>
+                    <p class="text-[10px] text-slate-400 mt-0.5">
+                      MPV R {{ entry.regionalMerchantPv ?? 0 }} · N
+                      {{ entry.nationalMerchantPv ?? 0 }} · G {{ entry.globalMerchantPv ?? 0 }}
                     </p>
                     @if (!entry.effectiveTo) {
                       <span

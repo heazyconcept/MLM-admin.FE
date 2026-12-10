@@ -116,13 +116,21 @@ export class ProductEditComponent implements OnInit {
     status: ['DRAFT' as ProductStatus, [Validators.required]]
   });
 
+  private readonly volumeValidators = [
+    Validators.required,
+    Validators.min(0),
+  ];
+
   priceForm = this.fb.group({
     basePrice: [0, [Validators.required, Validators.min(0.01)]],
     nonMemberBasePrice: [null as number | null],
-    pv: [0, [Validators.required, Validators.min(0)]],
-    directReferralPv: [0, [Validators.required, Validators.min(0)]],
-    cpv: [0, [Validators.required, Validators.min(0)]],
-    effectiveFrom: ['']
+    pv: [0, this.volumeValidators],
+    directReferralPv: [0, this.volumeValidators],
+    cpv: [0, this.volumeValidators],
+    regionalMerchantPv: [0, this.volumeValidators],
+    nationalMerchantPv: [0, this.volumeValidators],
+    globalMerchantPv: [0, this.volumeValidators],
+    effectiveFrom: [''],
   });
 
   ngOnInit() {
@@ -194,7 +202,10 @@ export class ProductEditComponent implements OnInit {
       pv: price.pv,
       directReferralPv: price.directReferralPv ?? 0,
       cpv: price.cpv,
-      effectiveFrom: effectiveFromFormatted
+      regionalMerchantPv: price.regionalMerchantPv ?? 0,
+      nationalMerchantPv: price.nationalMerchantPv ?? 0,
+      globalMerchantPv: price.globalMerchantPv ?? 0,
+      effectiveFrom: effectiveFromFormatted,
     });
   }
 
@@ -431,7 +442,10 @@ export class ProductEditComponent implements OnInit {
       pv: Number(formValue.pv),
       directReferralPv: Number(formValue.directReferralPv),
       cpv: Number(formValue.cpv),
-      effectiveFrom: effectiveFromValue ? new Date(effectiveFromValue).toISOString() : undefined
+      regionalMerchantPv: Number(formValue.regionalMerchantPv ?? 0),
+      nationalMerchantPv: Number(formValue.nationalMerchantPv ?? 0),
+      globalMerchantPv: Number(formValue.globalMerchantPv ?? 0),
+      effectiveFrom: effectiveFromValue ? new Date(effectiveFromValue).toISOString() : undefined,
     }).subscribe({
       next: () => {
         this.messageService.add({

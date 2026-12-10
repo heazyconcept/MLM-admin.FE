@@ -46,6 +46,9 @@ export interface AdminProductDto {
   pv?: string | number | null;
   directReferralPv?: string | number | null;
   cpv?: string | number | null;
+  regionalMerchantPv?: string | number | null;
+  nationalMerchantPv?: string | number | null;
+  globalMerchantPv?: string | number | null;
   effectiveFrom?: string | null;
   effectiveTo?: string | null;
   adminPoolQuantity?: string | number | null;
@@ -72,6 +75,9 @@ export interface AdminProductPriceDto {
   pv: number;
   directReferralPv: number;
   cpv: number;
+  regionalMerchantPv?: number;
+  nationalMerchantPv?: number;
+  globalMerchantPv?: number;
   effectiveFrom: string;
   effectiveTo?: string | null;
   createdAt: string;
@@ -83,6 +89,9 @@ export interface SetProductPricePayload {
   pv: number;
   directReferralPv: number;
   cpv: number;
+  regionalMerchantPv: number;
+  nationalMerchantPv: number;
+  globalMerchantPv: number;
   effectiveFrom?: string;
 }
 
@@ -245,6 +254,14 @@ export class AdminProductsService {
     visibleToPackages?: PackageCode[];
     merchantOnly?: boolean;
     initialPoolQuantity?: number;
+    basePrice?: number;
+    nonMemberBasePrice?: number;
+    pv?: number;
+    directReferralPv?: number;
+    cpv?: number;
+    regionalMerchantPv?: number;
+    nationalMerchantPv?: number;
+    globalMerchantPv?: number;
   }): Observable<Product> {
     const dto = this.mapProductToDto(body);
     return this.api.post<AdminProductDto>('admin/products', dto).pipe(
@@ -519,7 +536,18 @@ export class AdminProductsService {
     };
   }
 
+  private mapMerchantPvField(
+    dto: Record<string, unknown>,
+    camel: string,
+    snake: string,
+  ): number {
+    const raw = dto[camel] ?? dto[snake];
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : 0;
+  }
+
   private mapPriceDtoToPrice(dto: AdminProductPriceDto): ProductPrice {
+    const row = dto as unknown as Record<string, unknown>;
     return {
       id: dto.id,
       productId: dto.productId,
@@ -528,6 +556,21 @@ export class AdminProductsService {
       pv: dto.pv,
       directReferralPv: dto.directReferralPv ?? 0,
       cpv: dto.cpv,
+      regionalMerchantPv: this.mapMerchantPvField(
+        row,
+        'regionalMerchantPv',
+        'regional_merchant_pv',
+      ),
+      nationalMerchantPv: this.mapMerchantPvField(
+        row,
+        'nationalMerchantPv',
+        'national_merchant_pv',
+      ),
+      globalMerchantPv: this.mapMerchantPvField(
+        row,
+        'globalMerchantPv',
+        'global_merchant_pv',
+      ),
       effectiveFrom: dto.effectiveFrom,
       effectiveTo: dto.effectiveTo,
       createdAt: dto.createdAt,
@@ -559,6 +602,21 @@ export class AdminProductsService {
         pv: Number(dto.pv) || 0,
         directReferralPv: Number(dto.directReferralPv) || 0,
         cpv: Number(dto.cpv) || 0,
+        regionalMerchantPv: this.mapMerchantPvField(
+          dto as unknown as Record<string, unknown>,
+          'regionalMerchantPv',
+          'regional_merchant_pv',
+        ),
+        nationalMerchantPv: this.mapMerchantPvField(
+          dto as unknown as Record<string, unknown>,
+          'nationalMerchantPv',
+          'national_merchant_pv',
+        ),
+        globalMerchantPv: this.mapMerchantPvField(
+          dto as unknown as Record<string, unknown>,
+          'globalMerchantPv',
+          'global_merchant_pv',
+        ),
         effectiveFrom: dto.effectiveFrom || new Date().toISOString(),
         effectiveTo: dto.effectiveTo || null,
         createdAt: dto.createdAt,
@@ -599,6 +657,14 @@ export class AdminProductsService {
     visibleToPackages?: PackageCode[];
     merchantOnly?: boolean;
     initialPoolQuantity?: number;
+    basePrice?: number;
+    nonMemberBasePrice?: number;
+    pv?: number;
+    directReferralPv?: number;
+    cpv?: number;
+    regionalMerchantPv?: number;
+    nationalMerchantPv?: number;
+    globalMerchantPv?: number;
   }): Record<string, unknown> {
     const dto: Record<string, unknown> = {};
     if (p.categoryId != null) dto['categoryId'] = p.categoryId;
@@ -612,6 +678,17 @@ export class AdminProductsService {
     if (p.merchantOnly != null) dto['merchantOnly'] = p.merchantOnly;
     if (p.initialPoolQuantity != null)
       dto['initialPoolQuantity'] = p.initialPoolQuantity;
+    if (p.basePrice != null) dto['basePrice'] = p.basePrice;
+    if (p.nonMemberBasePrice != null)
+      dto['nonMemberBasePrice'] = p.nonMemberBasePrice;
+    if (p.pv != null) dto['pv'] = p.pv;
+    if (p.directReferralPv != null) dto['directReferralPv'] = p.directReferralPv;
+    if (p.cpv != null) dto['cpv'] = p.cpv;
+    if (p.regionalMerchantPv != null)
+      dto['regionalMerchantPv'] = p.regionalMerchantPv;
+    if (p.nationalMerchantPv != null)
+      dto['nationalMerchantPv'] = p.nationalMerchantPv;
+    if (p.globalMerchantPv != null) dto['globalMerchantPv'] = p.globalMerchantPv;
     return dto;
   }
 }
