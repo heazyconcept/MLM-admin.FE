@@ -1,10 +1,17 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { Observable, tap, map, catchError, of } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
+import { getAdminMerchantTypeLabel } from '../../../core/utils/merchant-type.util';
 
 // Types matching API enums
 export type MerchantStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED';
-export type MerchantType = 'PICKUP_POINT' | 'DELIVERY_PARTNER' | 'REGIONAL' | 'NATIONAL' | 'GLOBAL';
+export type MerchantType =
+  | 'PICKUP_POINT'
+  | 'DELIVERY_PARTNER'
+  | 'OLD_REGIONAL'
+  | 'REGIONAL'
+  | 'NATIONAL'
+  | 'GLOBAL';
 
 // Sub-interfaces matching API response shape
 export interface MerchantUser {
@@ -281,14 +288,7 @@ export class MerchantService {
 
   /** Map merchant type to display-friendly label */
   getDisplayType(type: MerchantType): string {
-    const map: Record<MerchantType, string> = {
-      PICKUP_POINT: 'Pickup Point',
-      DELIVERY_PARTNER: 'Delivery Partner',
-      REGIONAL: 'Regional',
-      NATIONAL: 'National',
-      GLOBAL: 'Global'
-    };
-    return map[type] ?? type;
+    return getAdminMerchantTypeLabel(type);
   }
 
   private updateLocalStatus(id: string, status: MerchantStatus): void {

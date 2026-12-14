@@ -60,9 +60,10 @@ export class MerchantStockBalanceListComponent implements OnInit {
 
   typeOptions: FilterOption[] = [
     { label: 'All types', value: 'all' },
-    { label: 'Regional', value: 'REGIONAL' },
-    { label: 'National', value: 'NATIONAL' },
-    { label: 'Global', value: 'GLOBAL' },
+    { label: 'Old Regional Merchant', value: 'OLD_REGIONAL' },
+    { label: 'New Regional Merchant', value: 'REGIONAL' },
+    { label: 'National Merchant', value: 'NATIONAL' },
+    { label: 'Global Merchant', value: 'GLOBAL' },
     { label: 'Pickup Point', value: 'PICKUP_POINT' },
     { label: 'Delivery Partner', value: 'DELIVERY_PARTNER' },
   ];

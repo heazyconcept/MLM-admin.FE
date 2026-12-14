@@ -24,8 +24,21 @@
             {{ getTypeLabel(type) }} Config
           </h1>
           <p class="text-sm text-mlm-secondary">
-            Edit commissions, fee, and onboarding products for {{ type }} merchants
+            Edit commissions, fee, and onboarding products for this merchant tier
           </p>
+          @if (isOldRegionalCatalog()) {
+            <p class="text-xs text-sky-800 bg-sky-50 border border-sky-200 rounded-lg px-3 py-2 mt-3 max-w-2xl">
+              Active <strong>Old Regional</strong> merchants receive allocations from this list only.
+              Keep a smaller product set or lower quantities than New Regional.
+            </p>
+          }
+          @if (isNewRegionalCatalog()) {
+            <p class="text-xs text-blue-800 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 mt-3 max-w-2xl">
+              Saving applies onboarding stock to active <strong>New Regional</strong> merchants only—not
+              Old Regional. The member upgrade balance is this fee minus the Old Regional fee (API
+              calculates; do not enter a separate balance field).
+            </p>
+          }
         </div>
       }
     </div>
