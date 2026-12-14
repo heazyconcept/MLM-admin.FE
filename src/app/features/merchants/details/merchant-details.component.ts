@@ -20,6 +20,7 @@ import { AdminProductsService } from '../../products/services/admin-products.ser
 import { Product } from '../../../core/models/product.model';
 import { MerchantCategoryConfigService } from '../services/merchant-category-config.service';
 import { MerchantCategoryType } from '../../../core/models/merchant-category-config.model';
+import { isMerchantCategoryType } from '../../../core/utils/merchant-type.util';
 import {
   MerchantStockBalanceDetail,
   MerchantStockBalanceService,
@@ -130,13 +131,13 @@ export class MerchantDetailsComponent implements OnInit {
 
   private merchantCategoryType = computed<MerchantCategoryType | null>(() => {
     const type = this.merchant()?.type;
-    if (type === 'REGIONAL' || type === 'NATIONAL' || type === 'GLOBAL') {
+    if (type && isMerchantCategoryType(type)) {
       return type;
     }
     return null;
   });
 
-  /** Resolved category config for this merchant's tier (REGIONAL/NATIONAL/GLOBAL). */
+  /** Resolved category config for this merchant's tier (including OLD_REGIONAL). */
   merchantCategoryConfig = computed(() => {
     const type = this.merchantCategoryType();
     if (!type) return null;

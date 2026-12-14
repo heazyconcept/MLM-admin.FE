@@ -13,6 +13,10 @@ import {
   MerchantCategoryConfig,
   MerchantCategoryType,
 } from '../../../core/models/merchant-category-config.model';
+import {
+  getMerchantCategoryTypeLabel,
+  MERCHANT_CATEGORY_TYPES,
+} from '../../../core/utils/merchant-type.util';
 import { PermissionService } from '../../../core/services/permission.service';
 import { Feature } from '../../../core/models/admin-permission.model';
 import { ButtonModule } from 'primeng/button';
@@ -28,9 +32,6 @@ import { ToastModule } from 'primeng/toast';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MerchantCategoryConfigListComponent implements OnInit {
-getCardAccentClass(arg0: string): string|string[]|Set<string>|{ [klass: string]: any; }|null|undefined {
-throw new Error('Method not implemented.');
-}
   private configService = inject(MerchantCategoryConfigService);
   private permission = inject(PermissionService);
   private router = inject(Router);
@@ -42,11 +43,11 @@ throw new Error('Method not implemented.');
 
   canEdit = computed(() => this.permission.canEdit(Feature.Merchants));
 
-  readonly allTypes: MerchantCategoryType[] = ['REGIONAL', 'NATIONAL', 'GLOBAL'];
+  readonly allTypes: MerchantCategoryType[] = [...MERCHANT_CATEGORY_TYPES];
 
   /** Order configs by type for consistent display */
   orderedConfigs = computed(() => {
-    const order: MerchantCategoryType[] = ['REGIONAL', 'NATIONAL', 'GLOBAL'];
+    const order: MerchantCategoryType[] = [...MERCHANT_CATEGORY_TYPES];
     const configs = this.configs();
     return order
       .map((type) => configs.find((c) => c.merchantType === type))
@@ -59,17 +60,18 @@ throw new Error('Method not implemented.');
     return this.allTypes.filter((t) => !configured.has(t));
   });
 
-getAccentStripClass(type: string): string {
-  const map: Record<string, string> = {
-    REGIONAL: 'bg-brand-green-primary',  // #49A321
-    NATIONAL: 'bg-brand-gold',           // #F9A825
-    GLOBAL:   'bg-brand-green-dark',     // #1B5E20
-  };
-  return map[type?.toUpperCase()] ?? 'bg-slate-300';
-}
+  getAccentStripClass(type: string): string {
+    const map: Record<string, string> = {
+      OLD_REGIONAL: 'bg-sky-500',
+      REGIONAL: 'bg-brand-green-primary',
+      NATIONAL: 'bg-brand-gold',
+      GLOBAL: 'bg-brand-green-dark',
+    };
+    return map[type?.toUpperCase()] ?? 'bg-slate-300';
+  }
 
 
-  /** True when API returned an empty array (none of the 3 types configured) */
+  /** True when API returned an empty array (none of the four types configured) */
   isFullyEmpty = computed(() => !this.loading() && this.configs().length === 0 && !this.error());
 
   ngOnInit() {
@@ -97,17 +99,11 @@ getAccentStripClass(type: string): string {
     this.router.navigate(['/admin/merchants/category-config', type]);
   }
 
-  getTypeLabel(type: MerchantCategoryType): string {
-    const map: Record<MerchantCategoryType, string> = {
-      REGIONAL: 'Regional',
-      NATIONAL: 'National',
-      GLOBAL: 'Global',
-    };
-    return map[type] ?? type;
-  }
+  getTypeLabel = getMerchantCategoryTypeLabel;
 
   getTypeIcon(type: MerchantCategoryType): string {
     const map: Record<MerchantCategoryType, string> = {
+      OLD_REGIONAL: 'pi pi-history',
       REGIONAL: 'pi pi-map-marker',
       NATIONAL: 'pi pi-flag',
       GLOBAL: 'pi pi-globe',
@@ -117,6 +113,7 @@ getAccentStripClass(type: string): string {
 
   getTypeBgColor(type: MerchantCategoryType): string {
     const map: Record<MerchantCategoryType, string> = {
+      OLD_REGIONAL: 'bg-sky-50',
       REGIONAL: 'bg-blue-50',
       NATIONAL: 'bg-amber-50',
       GLOBAL: 'bg-emerald-50',
@@ -126,6 +123,7 @@ getAccentStripClass(type: string): string {
 
   getTypeIconColor(type: MerchantCategoryType): string {
     const map: Record<MerchantCategoryType, string> = {
+      OLD_REGIONAL: 'text-sky-700',
       REGIONAL: 'text-blue-600',
       NATIONAL: 'text-amber-600',
       GLOBAL: 'text-emerald-600',
@@ -135,6 +133,7 @@ getAccentStripClass(type: string): string {
 
   getTypeBorderColor(type: MerchantCategoryType): string {
     const map: Record<MerchantCategoryType, string> = {
+      OLD_REGIONAL: 'border-sky-200',
       REGIONAL: 'border-blue-200',
       NATIONAL: 'border-amber-200',
       GLOBAL: 'border-emerald-200',
@@ -150,6 +149,7 @@ getAccentStripClass(type: string): string {
   formatPV(pv: number | null, type: MerchantCategoryType): string {
     if (pv === null) {
       const defaults: Record<MerchantCategoryType, number> = {
+        OLD_REGIONAL: 100,
         REGIONAL: 100,
         NATIONAL: 320,
         GLOBAL: 1200,

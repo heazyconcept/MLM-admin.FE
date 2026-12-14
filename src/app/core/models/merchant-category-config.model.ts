@@ -1,4 +1,4 @@
-export type MerchantCategoryType = 'REGIONAL' | 'NATIONAL' | 'GLOBAL';
+export type MerchantCategoryType = 'OLD_REGIONAL' | 'REGIONAL' | 'NATIONAL' | 'GLOBAL';
 
 export interface OnboardingItem {
   productId: string;
