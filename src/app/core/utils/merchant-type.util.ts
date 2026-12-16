@@ -1,27 +1,32 @@
 import type { MerchantCategoryType } from '../models/merchant-category-config.model';
 
 export const MERCHANT_CATEGORY_TYPES: readonly MerchantCategoryType[] = [
-  'OLD_REGIONAL',
   'REGIONAL',
   'NATIONAL',
   'GLOBAL',
 ] as const;
 
-/** Admin UI labels (match member FE integration doc). */
+export const LEGACY_MERCHANT_CATEGORY_OLD_REGIONAL = 'OLD_REGIONAL';
+
+/** Admin UI labels (match member FE integration docs). */
 export const MERCHANT_CATEGORY_TYPE_LABELS: Record<MerchantCategoryType, string> = {
-  OLD_REGIONAL: 'Old Regional Merchant',
-  REGIONAL: 'New Regional Merchant',
+  REGIONAL: 'Regional Merchant',
   NATIONAL: 'National Merchant',
   GLOBAL: 'Global Merchant',
 };
 
-export function isMerchantCategoryType(value: string | null | undefined): value is MerchantCategoryType {
-  return (
-    value === 'OLD_REGIONAL' ||
-    value === 'REGIONAL' ||
-    value === 'NATIONAL' ||
-    value === 'GLOBAL'
-  );
+export function normalizeMerchantCategoryType(
+  value: string | null | undefined,
+): MerchantCategoryType | null {
+  if (!value) return null;
+  if (value === LEGACY_MERCHANT_CATEGORY_OLD_REGIONAL) return 'REGIONAL';
+  return isMerchantCategoryType(value) ? value : null;
+}
+
+export function isMerchantCategoryType(
+  value: string | null | undefined,
+): value is MerchantCategoryType {
+  return value === 'REGIONAL' || value === 'NATIONAL' || value === 'GLOBAL';
 }
 
 export function getMerchantCategoryTypeLabel(type: MerchantCategoryType): string {
@@ -36,8 +41,9 @@ export type AdminMerchantRecordType =
 
 export function getAdminMerchantTypeLabel(type: string | null | undefined): string {
   if (!type) return '—';
-  if (isMerchantCategoryType(type)) {
-    return getMerchantCategoryTypeLabel(type);
+  const normalized = normalizeMerchantCategoryType(type);
+  if (normalized) {
+    return getMerchantCategoryTypeLabel(normalized);
   }
   const legacy: Record<string, string> = {
     PICKUP_POINT: 'Pickup Point',
