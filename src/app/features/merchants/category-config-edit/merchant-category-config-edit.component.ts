@@ -28,6 +28,8 @@ import {
 import {
   getMerchantCategoryTypeLabel,
   isMerchantCategoryType,
+  normalizeMerchantCategoryType,
+  LEGACY_MERCHANT_CATEGORY_OLD_REGIONAL,
 } from '../../../core/utils/merchant-type.util';
 import { PermissionService } from '../../../core/services/permission.service';
 import { Feature } from '../../../core/models/admin-permission.model';
@@ -78,9 +80,16 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
   ngOnInit() {
     this.initForm();
 
-    const type = this.route.snapshot.paramMap.get('type') as MerchantCategoryType;
+    const rawType = this.route.snapshot.paramMap.get('type');
+    if (rawType === LEGACY_MERCHANT_CATEGORY_OLD_REGIONAL) {
+      void this.router.navigate(['/admin/merchants/category-config', 'REGIONAL'], {
+        replaceUrl: true,
+      });
+      return;
+    }
+    const type = normalizeMerchantCategoryType(rawType);
     if (!type || !isMerchantCategoryType(type)) {
-      this.router.navigate(['/admin/merchants/category-config']);
+      void this.router.navigate(['/admin/merchants/category-config']);
       return;
     }
     this.merchantType.set(type);
@@ -237,7 +246,6 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
 
   getTypeIcon(type: MerchantCategoryType): string {
     const map: Record<MerchantCategoryType, string> = {
-      OLD_REGIONAL: 'pi pi-history',
       REGIONAL: 'pi pi-map-marker',
       NATIONAL: 'pi pi-flag',
       GLOBAL: 'pi pi-globe',
@@ -245,11 +253,7 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
     return map[type] ?? 'pi pi-cog';
   }
 
-  isOldRegionalCatalog(): boolean {
-    return this.merchantType() === 'OLD_REGIONAL';
-  }
-
-  isNewRegionalCatalog(): boolean {
+  isRegionalCatalog(): boolean {
     return this.merchantType() === 'REGIONAL';
   }
 

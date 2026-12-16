@@ -52,8 +52,7 @@ export class MerchantsListComponent implements OnInit {
 
   typeOptions: FilterOption[] = [
     { label: 'All Types', value: 'all' },
-    { label: 'Old Regional Merchant', value: 'OLD_REGIONAL' },
-    { label: 'New Regional Merchant', value: 'REGIONAL' },
+    { label: 'Regional Merchant', value: 'REGIONAL' },
     { label: 'National Merchant', value: 'NATIONAL' },
     { label: 'Global Merchant', value: 'GLOBAL' },
     { label: 'Pickup Point', value: 'PICKUP_POINT' },

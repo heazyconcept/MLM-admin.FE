@@ -62,7 +62,6 @@ export class MerchantCategoryConfigListComponent implements OnInit {
 
   getAccentStripClass(type: string): string {
     const map: Record<string, string> = {
-      OLD_REGIONAL: 'bg-sky-500',
       REGIONAL: 'bg-brand-green-primary',
       NATIONAL: 'bg-brand-gold',
       GLOBAL: 'bg-brand-green-dark',
@@ -71,7 +70,7 @@ export class MerchantCategoryConfigListComponent implements OnInit {
   }
 
 
-  /** True when API returned an empty array (none of the four types configured) */
+  /** True when API returned an empty array (none of the three types configured) */
   isFullyEmpty = computed(() => !this.loading() && this.configs().length === 0 && !this.error());
 
   ngOnInit() {
@@ -103,7 +102,6 @@ export class MerchantCategoryConfigListComponent implements OnInit {
 
   getTypeIcon(type: MerchantCategoryType): string {
     const map: Record<MerchantCategoryType, string> = {
-      OLD_REGIONAL: 'pi pi-history',
       REGIONAL: 'pi pi-map-marker',
       NATIONAL: 'pi pi-flag',
       GLOBAL: 'pi pi-globe',
@@ -113,7 +111,6 @@ export class MerchantCategoryConfigListComponent implements OnInit {
 
   getTypeBgColor(type: MerchantCategoryType): string {
     const map: Record<MerchantCategoryType, string> = {
-      OLD_REGIONAL: 'bg-sky-50',
       REGIONAL: 'bg-blue-50',
       NATIONAL: 'bg-amber-50',
       GLOBAL: 'bg-emerald-50',
@@ -123,7 +120,6 @@ export class MerchantCategoryConfigListComponent implements OnInit {
 
   getTypeIconColor(type: MerchantCategoryType): string {
     const map: Record<MerchantCategoryType, string> = {
-      OLD_REGIONAL: 'text-sky-700',
       REGIONAL: 'text-blue-600',
       NATIONAL: 'text-amber-600',
       GLOBAL: 'text-emerald-600',
@@ -133,7 +129,6 @@ export class MerchantCategoryConfigListComponent implements OnInit {
 
   getTypeBorderColor(type: MerchantCategoryType): string {
     const map: Record<MerchantCategoryType, string> = {
-      OLD_REGIONAL: 'border-sky-200',
       REGIONAL: 'border-blue-200',
       NATIONAL: 'border-amber-200',
       GLOBAL: 'border-emerald-200',
@@ -149,7 +144,6 @@ export class MerchantCategoryConfigListComponent implements OnInit {
   formatPV(pv: number | null, type: MerchantCategoryType): string {
     if (pv === null) {
       const defaults: Record<MerchantCategoryType, number> = {
-        OLD_REGIONAL: 100,
         REGIONAL: 100,
         NATIONAL: 320,
         GLOBAL: 1200,

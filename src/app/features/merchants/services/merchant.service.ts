@@ -8,7 +8,6 @@ export type MerchantStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED';
 export type MerchantType =
   | 'PICKUP_POINT'
   | 'DELIVERY_PARTNER'
-  | 'OLD_REGIONAL'
   | 'REGIONAL'
   | 'NATIONAL'
   | 'GLOBAL';

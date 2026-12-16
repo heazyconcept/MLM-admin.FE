@@ -2,7 +2,10 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { MerchantCategoryType } from '../../../core/models/merchant-category-config.model';
-import { getMerchantCategoryTypeLabel, isMerchantCategoryType } from '../../../core/utils/merchant-type.util';
+import {
+  getMerchantCategoryTypeLabel,
+  normalizeMerchantCategoryType,
+} from '../../../core/utils/merchant-type.util';
 
 export type MerchantPackageEventType = 'INITIAL_FEE' | 'CATEGORY_UPGRADE';
 
@@ -154,15 +157,15 @@ export class MerchantPackageUpgradeService {
 
   formatTypeLabel(type?: string | null): string {
     if (!type) return '—';
-    if (isMerchantCategoryType(type)) {
-      return getMerchantCategoryTypeLabel(type);
+    const normalized = normalizeMerchantCategoryType(type);
+    if (normalized) {
+      return getMerchantCategoryTypeLabel(normalized);
     }
     return type.charAt(0) + type.slice(1).toLowerCase();
   }
 
   getTypeColor(type?: string | null): string {
     const colors: Record<string, string> = {
-      OLD_REGIONAL: '#0284c7',
       REGIONAL: '#2563eb',
       NATIONAL: '#F9A825',
       GLOBAL: '#1B5E20',
