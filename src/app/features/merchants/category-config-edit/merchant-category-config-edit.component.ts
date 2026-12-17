@@ -221,11 +221,28 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
     };
 
     this.configService.updateConfig(this.merchantType()!, body).subscribe({
-      next: () => {
+      next: (result) => {
+        let detail =
+          result.message ??
+          `${this.getTypeLabel(this.merchantType()!)} merchant category config updated successfully`;
+        const parts: string[] = [];
+        if (result.merchantsUpdated != null && result.merchantsUpdated > 0) {
+          parts.push(
+            `${result.merchantsUpdated} merchant${result.merchantsUpdated === 1 ? '' : 's'} updated`,
+          );
+        }
+        if (result.allocationsCreated != null && result.allocationsCreated > 0) {
+          parts.push(
+            `${result.allocationsCreated} allocation${result.allocationsCreated === 1 ? '' : 's'} created`,
+          );
+        }
+        if (parts.length > 0) {
+          detail = `${detail} (${parts.join(', ')}).`;
+        }
         this.messageService.add({
           severity: 'success',
           summary: 'Config Updated',
-          detail: `${this.getTypeLabel(this.merchantType()!)} merchant category config updated successfully`,
+          detail,
         });
       },
       error: (err) => {
@@ -251,10 +268,6 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
       GLOBAL: 'pi pi-globe',
     };
     return map[type] ?? 'pi pi-cog';
-  }
-
-  isRegionalCatalog(): boolean {
-    return this.merchantType() === 'REGIONAL';
   }
 
   isFieldInvalid(fieldName: string): boolean {

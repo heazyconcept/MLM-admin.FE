@@ -74,9 +74,23 @@ interface AdminWithdrawalItem {
   metadata?: Record<string, unknown>;
 }
 
+export interface WithdrawalCurrencyTotals {
+  NGN: number;
+  USD: number;
+}
+
+export interface WithdrawalListSummary {
+  pendingByCurrency: WithdrawalCurrencyTotals;
+  paidByCurrency: WithdrawalCurrencyTotals;
+}
+
 interface AdminWithdrawalListResponse {
   data: AdminWithdrawalItem[];
   total: number;
+  summary?: {
+    pendingByCurrency?: Partial<WithdrawalCurrencyTotals>;
+    paidByCurrency?: Partial<WithdrawalCurrencyTotals>;
+  };
 }
 
 @Injectable({
@@ -94,6 +108,9 @@ export class WithdrawalService {
   readonly limit = this.limitSignal.asReadonly();
   private offsetSignal = signal(0);
   readonly offset = this.offsetSignal.asReadonly();
+
+  private summarySignal = signal<WithdrawalListSummary | null>(null);
+  readonly listSummary = this.summarySignal.asReadonly();
 
   private statusHistoryMap = new Map<string, StatusHistory[]>();
 
@@ -120,6 +137,7 @@ export class WithdrawalService {
 
         // The endpoint now returns { data, total }.
         this.totalSignal.set(response?.total ?? items.length);
+        this.summarySignal.set(this.mapListSummary(response?.summary));
 
         this.statusHistoryMap.clear();
         mapped.forEach(w => {
@@ -248,6 +266,25 @@ export class WithdrawalService {
     };
     this.withdrawalsSignal.set(updated);
     this.addStatusHistory(id, status, 'Admin', reason);
+  }
+
+  private mapListSummary(
+    raw?: AdminWithdrawalListResponse['summary'],
+  ): WithdrawalListSummary | null {
+    if (raw == null) return null;
+    return {
+      pendingByCurrency: this.mapCurrencyTotals(raw.pendingByCurrency),
+      paidByCurrency: this.mapCurrencyTotals(raw.paidByCurrency),
+    };
+  }
+
+  private mapCurrencyTotals(
+    partial?: Partial<WithdrawalCurrencyTotals>,
+  ): WithdrawalCurrencyTotals {
+    return {
+      NGN: Number(partial?.NGN ?? 0) || 0,
+      USD: Number(partial?.USD ?? 0) || 0,
+    };
   }
 
   private mapAdminWithdrawal(item: AdminWithdrawalItem): WithdrawalRequest {

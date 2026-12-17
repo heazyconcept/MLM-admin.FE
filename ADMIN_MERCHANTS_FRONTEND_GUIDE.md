@@ -23,6 +23,8 @@ Auth: `Authorization: Bearer <adminAccessToken>` with admin role.
 | `/admin/merchants/{id}/products/{productId}` | DELETE | Unassign product from merchant |
 | `/admin/merchants/{id}/orders/{orderId}/mark-sent` | POST | Mark order as sent (admin override) |
 | `/admin/merchants/{id}/orders/{orderId}/confirm-delivery` | POST | Confirm order delivery on behalf of merchant |
+| `/admin/merchants/{merchantId}/allocations/{allocationId}/dispatch` | POST | Dispatch pending allocation (decrement admin pool) |
+| `/admin/merchants/{merchantId}/allocations/{allocationId}/cancel` | POST | Cancel pending allocation (see [BACKEND_REQUEST_ADMIN_CANCEL_MERCHANT_ALLOCATION.md](docs/BACKEND_REQUEST_ADMIN_CANCEL_MERCHANT_ALLOCATION.md)) |
 
 ---
 

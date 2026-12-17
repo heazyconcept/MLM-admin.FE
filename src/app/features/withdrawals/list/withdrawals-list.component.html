@@ -63,6 +63,40 @@
 
   </div>
 
+  @if (listSummary(); as summary) {
+    <div
+      class="mb-4 md:mb-6 bg-white rounded-xl border border-slate-200 px-4 py-4 md:px-5"
+      id="withdrawal-bank-totals"
+    >
+      <p class="text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase mb-3">
+        Bank payout totals (filtered, all pages)
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <p class="text-xs font-medium text-mlm-secondary mb-1">
+            Pending — Pending, Processing, Approved
+          </p>
+          <p class="text-sm text-mlm-text tabular-nums">
+            {{ formatSummaryAmount('NGN', summary.pendingByCurrency.NGN) }}
+            <span class="text-slate-300 mx-2">·</span>
+            {{ formatSummaryAmount('USD', summary.pendingByCurrency.USD) }}
+          </p>
+        </div>
+        <div>
+          <p class="text-xs font-medium text-mlm-secondary mb-1">Paid</p>
+          <p class="text-sm text-mlm-text tabular-nums">
+            {{ formatSummaryAmount('NGN', summary.paidByCurrency.NGN) }}
+            <span class="text-slate-300 mx-2">·</span>
+            {{ formatSummaryAmount('USD', summary.paidByCurrency.USD) }}
+          </p>
+        </div>
+      </div>
+      @if (!hasSummaryTotals(summary)) {
+        <p class="text-xs text-slate-400 mt-2">No matching withdrawals for the current filters.</p>
+      }
+    </div>
+  }
+
   <!-- ── Single Card: Filters + Table ── -->
   <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
 

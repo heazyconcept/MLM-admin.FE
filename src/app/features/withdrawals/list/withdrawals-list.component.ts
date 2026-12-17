@@ -1,7 +1,12 @@
 import { Component, inject, computed, signal, ChangeDetectionStrategy, OnInit, ViewChild, TemplateRef, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
-import { WithdrawalService, WithdrawalRequest, WithdrawalStatus } from '../services/withdrawal.service';
+import {
+  WithdrawalService,
+  WithdrawalRequest,
+  WithdrawalStatus,
+  type WithdrawalListSummary,
+} from '../services/withdrawal.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DataTableComponent } from '../../../shared/components/data-table/data-table.component';
 import { TableColumn, TableConfig, TableAction } from '../../../shared/components/data-table/data-table.types';
@@ -50,6 +55,7 @@ export class WithdrawalsListComponent implements OnInit {
   @ViewChild('status', { static: true }) statusTemplate!: TemplateRef<unknown>;
 
   withdrawals = this.withdrawalService.withdrawals;
+  listSummary = this.withdrawalService.listSummary;
   tableLoading = signal(false);
   totalRecords = this.withdrawalService.total;
   rowsPerPage = signal(10);
@@ -377,5 +383,24 @@ export class WithdrawalsListComponent implements OnInit {
 
   onMarkPaid(row: WithdrawalRequest): void {
     this.openActionModal(row, 'MarkPaid');
+  }
+
+  formatSummaryAmount(currency: 'NGN' | 'USD', value: number): string {
+    const formatted = value.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return currency === 'USD' ? `$${formatted}` : `₦${formatted}`;
+  }
+
+  hasSummaryTotals(summary: WithdrawalListSummary | null): boolean {
+    if (summary == null) return false;
+    const { pendingByCurrency, paidByCurrency } = summary;
+    return (
+      pendingByCurrency.NGN > 0 ||
+      pendingByCurrency.USD > 0 ||
+      paidByCurrency.NGN > 0 ||
+      paidByCurrency.USD > 0
+    );
   }
 }

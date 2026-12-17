@@ -73,8 +73,15 @@ export class WithdrawalActionModalComponent {
     if (!w) return '';
     
     switch (this.action()) {
-      case 'Approve': 
-        return `Are you sure you want to approve the withdrawal of ${w.currency} ${w.amount.toLocaleString()} for ${w.userName}?`;
+      case 'Approve': {
+        const wallet = `${w.currency} ${w.amount.toLocaleString()}`;
+        const bank = `${w.currency} ${w.netPayout.toLocaleString()}`;
+        if (w.feeAmount != null) {
+          const fee = `${w.currency} ${w.feeAmount.toLocaleString()}`;
+          return `Approve withdrawal for ${w.userName}? Wallet debit ${wallet}. Fee ${fee}. Bank payout ${bank}.`;
+        }
+        return `Approve withdrawal for ${w.userName}? Wallet debit ${wallet}. Bank payout ${bank}.`;
+      }
       case 'Reject': 
         return `You are about to reject the withdrawal request for ${w.userName}. This action requires a reason.`;
       case 'MarkProcessing': 

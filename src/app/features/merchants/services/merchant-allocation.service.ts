@@ -172,6 +172,10 @@ export interface DispatchAllocationBody {
   trackingReference?: string;
 }
 
+export interface CancelAllocationBody {
+  reason?: string;
+}
+
 export interface UpdateAllocationStatusBody {
   status: 'IN_TRANSIT' | 'DELIVERED';
 }
@@ -322,6 +326,18 @@ export class MerchantAllocationService {
     return this.api.post<{ message: string }>(
       `admin/merchants/${merchantId}/allocations/${allocationId}/dispatch`,
       body
+    );
+  }
+
+  cancelAllocation(
+    merchantId: string,
+    allocationId: string,
+    body: CancelAllocationBody = {},
+  ): Observable<{ message: string }> {
+    const payload = body.reason?.trim() ? { reason: body.reason.trim() } : {};
+    return this.api.post<{ message: string }>(
+      `admin/merchants/${merchantId}/allocations/${allocationId}/cancel`,
+      payload,
     );
   }
 

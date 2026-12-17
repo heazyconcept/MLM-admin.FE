@@ -1,17 +1,18 @@
-# Frontend Integration: Cashout charge and voucher gate
+# Admin FE — Cashout charge and withdrawal queue
 
-Date: 2026-10-25
+Member-facing spec (policy, confirm flow, charge math): [MLM-User.FE/mlm-user.fe/docs/frontend-integration-cashout-charges.md](../../MLM-User.FE/mlm-user.fe/docs/frontend-integration-cashout-charges.md)
 
-Member app implements policy, charge preview, and voucher gate on all cashout flows. Admin withdrawal queue shows wallet amount, fee, and bank amount.
+## Admin list (`GET /admin/withdrawals`)
 
-See the full contract (API fields and examples) in the member repo copy:
+- Row columns: wallet `amount`, `feeAmount` (omit when null), bank payout `netAmount` (fallback `amount` when null).
+- **`summary.pendingByCurrency`**: bank payout totals for `PENDING`, `PROCESSING`, and `APPROVED` — separate `NGN` and `USD`.
+- **`summary.paidByCurrency`**: bank payout totals for `PAID` — separate `NGN` and `USD`.
+- Totals use `netAmount` with `amount` fallback; respect list filters across all pages (not only the current page). `total` row count respects the status filter; pagination applies to `data` only.
 
-`MLM-User.FE/mlm-user.fe/docs/frontend-integration-cashout-charges.md`
+## Actions
 
-## Admin UI
+- **Approve**: wallet debited full `amount`; confirm copy should show wallet debit, fee when present, and bank payout.
+- **Mark paid**: transfer sent for **bank amount** (`netPayout`), not wallet `amount`.
+- Voucher gate is **not** re-checked on approve (see member integration doc).
 
-- **Withdrawal list / detail:** `amount` (wallet), `feeAmount` (omit when null), `netAmount` or `amount` as bank payout.
-- **Mark paid:** Transfer net/bank amount; helper text on the modal.
-- **Profit reports:** Display `CASHOUT_FEE` category when returned by `GET admin/reports/profit/*`.
-
-Related: [frontend-integration-admin-profit-reports.md](./frontend-integration-admin-profit-reports.md) (when available from backend team).
+Profit reporting: `CASHOUT_FEE` — [frontend-integration-admin-profit-reports.md](../../MLM-User.FE/mlm-user.fe/docs/frontend-integration-admin-profit-reports.md) (member docs path).
