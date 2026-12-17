@@ -73,9 +73,8 @@
       </p>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <p class="text-xs font-medium text-mlm-secondary mb-1">
-            Pending — Pending, Processing, Approved
-          </p>
+          <p class="text-xs font-medium text-mlm-text mb-0.5">Awaiting payout</p>
+          <p class="text-[11px] text-slate-400 mb-1">Statuses: Pending, Processing</p>
           <p class="text-sm text-mlm-text tabular-nums">
             {{ formatSummaryAmount('NGN', summary.pendingByCurrency.NGN) }}
             <span class="text-slate-300 mx-2">·</span>
@@ -83,7 +82,8 @@
           </p>
         </div>
         <div>
-          <p class="text-xs font-medium text-mlm-secondary mb-1">Paid</p>
+          <p class="text-xs font-medium text-mlm-text mb-0.5">Paid to bank</p>
+          <p class="text-[11px] text-slate-400 mb-1">Statuses: Approved, Paid</p>
           <p class="text-sm text-mlm-text tabular-nums">
             {{ formatSummaryAmount('NGN', summary.paidByCurrency.NGN) }}
             <span class="text-slate-300 mx-2">·</span>
