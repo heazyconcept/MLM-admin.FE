@@ -28,3 +28,9 @@ export interface UpdateMerchantCategoryConfigBody {
   onboardingProductId?: string | null;
   onboardingQuantity?: number | null;
 }
+
+export interface UpdateMerchantCategoryConfigResult {
+  message: string;
+  merchantsUpdated?: number;
+  allocationsCreated?: number;
+}

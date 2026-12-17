@@ -26,13 +26,14 @@
           <p class="text-sm text-mlm-secondary">
             Edit commissions, fee, and onboarding products for this merchant tier
           </p>
-          @if (isRegionalCatalog()) {
-            <p class="text-xs text-blue-800 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 mt-3 max-w-2xl">
-              This is the single Regional catalogue. Merchants who have not paid the full configured fee
-              see the difference on their dashboard (<code>packageBalance</code>). Expanding this list
-              adds allocations only for active Regional merchants who have already paid the current fee.
-            </p>
-          }
+          <p class="text-xs text-blue-800 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 mt-3 max-w-2xl">
+            This is the {{ getTypeLabel(type) }} catalogue. Merchants who have not paid the full
+            configured fee see the difference on their dashboard (<code>packageBalance</code>).
+            Expanding this list adds allocations only for active {{ getTypeLabel(type) }} merchants
+            who have already paid the current fee. Merchants who paid less keep their approval
+            package until catch-up; shrinking the list or removing products can take back stock and
+            remove SKUs from what they can sell until they pay the difference.
+          </p>
         </div>
       }
     </div>

@@ -84,6 +84,7 @@ export class MerchantDetailsComponent implements OnInit {
   showDispatchModal = signal(false);
   showInTransitModal = signal(false);
   showDeliveredModal = signal(false);
+  showCancelAllocationModal = signal(false);
 
   /** Rows shown in the adjustable restock dialog */
   refillRows = signal<Array<{
@@ -105,13 +106,29 @@ export class MerchantDetailsComponent implements OnInit {
   removeProductLoading = signal(false);
   dispatchLoading = signal(false);
   statusUpdateLoading = signal(false);
+  cancelAllocationLoading = signal(false);
 
   // Allocations
   allocations = signal<MerchantAllocation[]>([]);
   allocationsLoading = signal(false);
+  showCancelledAllocations = signal(false);
   selectedAllocation = signal<MerchantAllocation | null>(null);
   dispatchNotes = signal('');
   trackingReference = signal('');
+
+  cancelledAllocationsCount = computed(
+    () => this.allocations().filter((a) => a.status === 'CANCELLED').length,
+  );
+
+  visibleAllocations = computed(() => {
+    const rows = this.allocations();
+    if (this.showCancelledAllocations()) return rows;
+    return rows.filter((a) => a.status !== 'CANCELLED');
+  });
+
+  activeAllocationsCount = computed(
+    () => this.allocations().filter((a) => a.status !== 'CANCELLED').length,
+  );
 
   stockBalance = signal<MerchantStockBalanceDetail | null>(null);
   stockBalanceLoading = signal(false);
@@ -433,6 +450,54 @@ export class MerchantDetailsComponent implements OnInit {
   canDispatch(allocation: MerchantAllocation): boolean {
     if (allocation.status !== 'PENDING') return false;
     return !this.allocationService.isHandoverBlockingDispatch(allocation.handoverStatus);
+  }
+
+  canCancel(allocation: MerchantAllocation): boolean {
+    return this.canDispatch(allocation);
+  }
+
+  onCancelAllocation(allocation: MerchantAllocation): void {
+    this.selectedAllocation.set(allocation);
+    this.showCancelAllocationModal.set(true);
+  }
+
+  handleCancelAllocationConfirm(event: { confirmed: boolean; reason?: string }): void {
+    if (!event.confirmed) {
+      this.showCancelAllocationModal.set(false);
+      this.selectedAllocation.set(null);
+      return;
+    }
+
+    const merchantId = this.merchant()?.id;
+    const allocation = this.selectedAllocation();
+    if (!merchantId || !allocation) return;
+
+    this.cancelAllocationLoading.set(true);
+    this.allocationService
+      .cancelAllocation(merchantId, allocation.id, {
+        reason: (event.reason ?? '').trim() || undefined,
+      })
+      .subscribe({
+        next: () => {
+          this.cancelAllocationLoading.set(false);
+          this.showCancelAllocationModal.set(false);
+          this.selectedAllocation.set(null);
+          this.loadAllocations(merchantId);
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Allocation Cancelled',
+            detail: `${allocation.productName} was cancelled.`,
+          });
+        },
+        error: (err) => {
+          this.cancelAllocationLoading.set(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Cancel Failed',
+            detail: err?.error?.message ?? 'Failed to cancel allocation',
+          });
+        },
+      });
   }
 
   isHandoverBlocking(allocation: MerchantAllocation): boolean {

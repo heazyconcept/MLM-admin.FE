@@ -1,10 +1,11 @@
 import { Injectable, signal, inject } from '@angular/core';
-import { Observable, tap, catchError, of, map } from 'rxjs';
+import { Observable, tap, catchError, of, map, switchMap } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import {
   MerchantCategoryConfig,
   MerchantCategoryType,
   UpdateMerchantCategoryConfigBody,
+  UpdateMerchantCategoryConfigResult,
 } from '../../../core/models/merchant-category-config.model';
 
 @Injectable({
@@ -69,43 +70,22 @@ export class MerchantCategoryConfigService {
   updateConfig(
     type: MerchantCategoryType,
     body: UpdateMerchantCategoryConfigBody
-  ): Observable<{ message: string }> {
+  ): Observable<UpdateMerchantCategoryConfigResult> {
     this.savingState.set(true);
     this.errorState.set(null);
 
     return this.api
-      .put<{ message: string }>(
+      .put<UpdateMerchantCategoryConfigResult>(
         `admin/merchant-category-config/${type}`,
         body
       )
       .pipe(
-        tap(() => {
-          this.savingState.set(false);
-          // Update local state optimistically
-          this.configsState.update((configs) =>
-            configs.map((c) =>
-              c.merchantType === type
-                ? {
-                    ...c,
-                    deliveryCommissionPct: body.deliveryCommissionPct,
-                    productCommissionPct: body.productCommissionPct,
-                    registrationFeeNGN:
-                      body.registrationFeeNGN !== undefined
-                        ? body.registrationFeeNGN
-                        : c.registrationFeeNGN,
-                    registrationPV:
-                      body.registrationPV !== undefined
-                        ? body.registrationPV
-                        : c.registrationPV,
-                    onboardingItems:
-                      body.onboardingItems !== undefined
-                        ? body.onboardingItems ?? []
-                        : c.onboardingItems,
-                  }
-                : c
-            )
-          );
-        }),
+        switchMap((result) =>
+          this.loadConfigs().pipe(
+            map(() => result),
+            tap(() => this.savingState.set(false)),
+          ),
+        ),
         catchError((err) => {
           this.savingState.set(false);
           const message =
