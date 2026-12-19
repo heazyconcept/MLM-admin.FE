@@ -155,6 +155,38 @@
               </div>
             </div>
 
+            <!-- Unpaid merchant sell list -->
+            <div class="border-t border-slate-100 pt-4">
+              <p class="text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase mb-2">
+                Products unpaid merchants may sell
+              </p>
+              <p class="text-[10px] text-slate-400 leading-snug mb-3">
+                Merchants who still owe the current fee for this type may sell only the products
+                selected here. Merchants who have paid the current fee keep the full catalogue.
+              </p>
+              @switch (getSellListStatus(config)) {
+                @case ('unset') {
+                  <p class="text-sm text-slate-400">No sell list saved yet</p>
+                }
+                @case ('empty') {
+                  <p class="text-sm text-slate-400">No products selected</p>
+                }
+                @case ('configured') {
+                  @if (getSellListDisplayNames(config).length <= 4) {
+                    <ul class="text-xs text-slate-700 space-y-1">
+                      @for (name of getSellListDisplayNames(config); track name) {
+                        <li class="truncate" [pTooltip]="name">{{ name }}</li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="text-sm text-slate-700 font-medium">
+                      {{ getSellListDisplayNames(config).length }} products selected
+                    </p>
+                  }
+                }
+              }
+            </div>
+
             <!-- Onboarding Products -->
             <div class="border-t border-slate-100 pt-4">
               <p class="text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase mb-3">

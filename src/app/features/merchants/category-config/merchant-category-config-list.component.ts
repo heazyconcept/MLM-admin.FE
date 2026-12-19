@@ -157,4 +157,23 @@ export class MerchantCategoryConfigListComponent implements OnInit {
   formatPct(value: number): string {
     return `${value}%`;
   }
+
+  getSellListStatus(config: MerchantCategoryConfig): 'unset' | 'empty' | 'configured' {
+    const ids = config.unpaidSellableProductIds;
+    if (ids === null || ids === undefined) {
+      return 'unset';
+    }
+    if (ids.length === 0) {
+      return 'empty';
+    }
+    return 'configured';
+  }
+
+  getSellListDisplayNames(config: MerchantCategoryConfig): string[] {
+    const ids = config.unpaidSellableProductIds ?? [];
+    const nameById = new Map(
+      (config.unpaidSellableProducts ?? []).map((p) => [p.productId, p.productName]),
+    );
+    return ids.map((id) => nameById.get(id) ?? id);
+  }
 }
