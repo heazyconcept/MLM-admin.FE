@@ -324,6 +324,102 @@
             }
           </div>
 
+          <!-- ── Section: Unpaid merchant sell list ── -->
+          <div class="px-4 py-5 sm:px-6 sm:py-6 border-t border-slate-100">
+            <p class="text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase mb-2">
+              Products unpaid merchants may sell
+            </p>
+            <p class="text-xs text-slate-400 mb-4 max-w-2xl leading-relaxed">
+              Merchants who still owe the current fee for this type may sell only the products
+              selected here. Merchants who have paid the current fee keep the full catalogue.
+            </p>
+
+            @if (sellListUnset() && !sellListDirty()) {
+              <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4">
+                No sell list saved yet. Select products below and click Save sell list.
+              </p>
+            }
+
+            @if (sellListRows().length === 0) {
+              <p class="text-sm text-slate-400 mb-4">
+                Add onboarding products to the catalogue first, then choose which unpaid merchants may sell.
+              </p>
+            } @else {
+              <ul class="space-y-2 mb-4">
+                @for (row of sellListRows(); track row.productId) {
+                  <li class="flex items-start gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50/60">
+                    <input
+                      type="checkbox"
+                      class="mt-1 h-4 w-4 rounded border-slate-300 text-mlm-primary focus:ring-mlm-primary"
+                      [checked]="isSellListSelected(row.productId)"
+                      [disabled]="isViewOnly()"
+                      [attr.aria-label]="'Allow unpaid merchants to sell ' + row.productName"
+                      (change)="onSellListToggle(row.productId, $any($event.target).checked)" />
+                    <div class="min-w-0 flex-1">
+                      <p class="text-sm font-medium text-mlm-text break-words">{{ row.productName }}</p>
+                      @if (row.outsideCatalogue) {
+                        <span
+                          class="inline-block mt-1 text-[10px] font-semibold uppercase tracking-wide text-amber-700 bg-amber-100 px-2 py-0.5 rounded">
+                          Outside current catalogue
+                        </span>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+
+            @if (!isViewOnly() && addableCatalogueProducts().length > 0) {
+              <div class="flex flex-col sm:flex-row sm:items-end gap-2 mb-4">
+                <div class="flex-1 min-w-0">
+                  <label class="block text-[10px] font-semibold tracking-wide text-slate-500 uppercase mb-1.5">
+                    Add catalogue product
+                  </label>
+                  <select
+                    class="w-full h-10 pl-3 pr-9 rounded-lg border border-slate-200 text-sm text-mlm-text bg-white
+                           focus:outline-none focus:ring-2 focus:ring-mlm-primary appearance-none"
+                    [ngModel]="sellListProductToAdd()"
+                    (ngModelChange)="sellListProductToAdd.set($event)"
+                    [ngModelOptions]="{ standalone: true }">
+                    <option value="">Select product…</option>
+                    @for (product of addableCatalogueProducts(); track product.id) {
+                      <option [value]="product.id">{{ product.name }} ({{ product.sku }})</option>
+                    }
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  (click)="onAddSellListProduct()"
+                  [disabled]="!sellListProductToAdd()"
+                  class="h-10 px-4 rounded-lg border border-slate-300 text-sm font-medium text-mlm-secondary
+                         hover:border-slate-400 disabled:opacity-40">
+                  Add to list
+                </button>
+              </div>
+            }
+
+            @if (!isViewOnly()) {
+              <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  (click)="onSaveSellList()"
+                  [disabled]="form.invalid || saving()"
+                  class="h-9 px-4 rounded-lg text-sm font-semibold text-white bg-mlm-primary border border-mlm-primary
+                         hover:bg-brand-green-dark disabled:opacity-40">
+                  Save sell list
+                </button>
+                <button
+                  type="button"
+                  (click)="onClearSellList()"
+                  [disabled]="saving()"
+                  class="h-9 px-4 rounded-lg text-sm font-medium border border-slate-300 text-mlm-secondary
+                         hover:border-slate-400 disabled:opacity-40">
+                  Clear sell list
+                </button>
+              </div>
+            }
+          </div>
+
         </div>
         <!-- /single card -->
 

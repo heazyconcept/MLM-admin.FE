@@ -6,6 +6,11 @@ export interface OnboardingItem {
   productName?: string;
 }
 
+export interface UnpaidSellableProduct {
+  productId: string;
+  productName: string;
+}
+
 export interface MerchantCategoryConfig {
   id: string;
   merchantType: MerchantCategoryType;
@@ -17,6 +22,8 @@ export interface MerchantCategoryConfig {
   onboardingProductId: string | null;
   onboardingQuantity: number | null;
   onboardingItems: OnboardingItem[];
+  unpaidSellableProductIds?: string[] | null;
+  unpaidSellableProducts?: UnpaidSellableProduct[] | null;
 }
 
 export interface UpdateMerchantCategoryConfigBody {
@@ -27,10 +34,13 @@ export interface UpdateMerchantCategoryConfigBody {
   onboardingItems?: OnboardingItem[] | null;
   onboardingProductId?: string | null;
   onboardingQuantity?: number | null;
+  unpaidSellableProductIds?: string[] | null;
 }
 
 export interface UpdateMerchantCategoryConfigResult {
   message: string;
   merchantsUpdated?: number;
   allocationsCreated?: number;
+  catalogueDeactivated?: number;
+  catalogueReactivated?: number;
 }
