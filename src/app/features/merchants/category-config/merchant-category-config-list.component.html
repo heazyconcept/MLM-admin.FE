@@ -84,7 +84,7 @@
                     hover:shadow-[0_2px_16px_rgba(0,0,0,0.08)] transition-shadow duration-200">
 
           <!-- Accent strip — brand colors only -->
-          <div class="h-[3px] w-full" [ngClass]="getAccentStripClass(config.merchantType)"></div>
+          <div class="h-[3px] w-full" [class]="getAccentStripClass(config.merchantType)"></div>
 
           <!-- Card Header -->
           <div class="px-5 pt-5 pb-4 border-b border-slate-100">
@@ -155,14 +155,15 @@
               </div>
             </div>
 
-            <!-- Unpaid merchant sell list -->
+            <!-- Old-price merchant products -->
             <div class="border-t border-slate-100 pt-4">
               <p class="text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase mb-2">
-                Products unpaid merchants may sell
+                Old-price merchant products
               </p>
               <p class="text-[10px] text-slate-400 leading-snug mb-3">
                 Merchants who still owe the current fee for this type may sell only the products
-                selected here. Merchants who have paid the current fee keep the full catalogue.
+                on this list, up to each saved restock quantity. Merchants who have paid the
+                current fee keep the full catalogue.
               </p>
               @switch (getSellListStatus(config)) {
                 @case ('unset') {
@@ -172,16 +173,21 @@
                   <p class="text-sm text-slate-400">No products selected</p>
                 }
                 @case ('configured') {
-                  @if (getSellListDisplayNames(config).length <= 4) {
+                  @if (getSellListDisplayLines(config).length <= 4) {
                     <ul class="text-xs text-slate-700 space-y-1">
-                      @for (name of getSellListDisplayNames(config); track name) {
-                        <li class="truncate" [pTooltip]="name">{{ name }}</li>
+                      @for (line of getSellListDisplayLines(config); track line) {
+                        <li class="truncate" [pTooltip]="line">{{ line }}</li>
                       }
                     </ul>
                   } @else {
                     <p class="text-sm text-slate-700 font-medium">
-                      {{ getSellListDisplayNames(config).length }} products selected
+                      {{ getSellListDisplayLines(config).length }} products selected
                     </p>
+                    <ul class="text-xs text-slate-700 space-y-1 mt-2">
+                      @for (line of getSellListDisplayLines(config); track line) {
+                        <li class="truncate" [pTooltip]="line">{{ line }}</li>
+                      }
+                    </ul>
                   }
                 }
               }
@@ -265,7 +271,7 @@
                     transition-all duration-200">
 
           <!-- Dimmed accent strip -->
-          <div class="h-[3px] w-full opacity-25" [ngClass]="getAccentStripClass(type)"></div>
+          <div class="h-[3px] w-full opacity-25" [class]="getAccentStripClass(type)"></div>
 
           <!-- Card Header -->
           <div class="px-5 pt-5 pb-4 border-b border-slate-100">

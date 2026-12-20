@@ -159,21 +159,25 @@ export class MerchantCategoryConfigListComponent implements OnInit {
   }
 
   getSellListStatus(config: MerchantCategoryConfig): 'unset' | 'empty' | 'configured' {
-    const ids = config.unpaidSellableProductIds;
-    if (ids === null || ids === undefined) {
+    const items = config.unpaidSellableItems;
+    if (items === null || items === undefined) {
       return 'unset';
     }
-    if (ids.length === 0) {
+    if (items.length === 0) {
       return 'empty';
     }
     return 'configured';
   }
 
-  getSellListDisplayNames(config: MerchantCategoryConfig): string[] {
-    const ids = config.unpaidSellableProductIds ?? [];
+  getSellListDisplayLines(config: MerchantCategoryConfig): string[] {
     const nameById = new Map(
-      (config.unpaidSellableProducts ?? []).map((p) => [p.productId, p.productName]),
+      (config.unpaidSellableProducts ?? []).map((product) => [product.productId, product.productName]),
     );
-    return ids.map((id) => nameById.get(id) ?? id);
+    return (config.unpaidSellableItems ?? []).map((item) => {
+      const name = item.productName ?? nameById.get(item.productId) ?? item.productId;
+      const quantityLabel =
+        item.quantity == null ? 'quantity needed' : `× ${item.quantity}`;
+      return `${name} ${quantityLabel}`;
+    });
   }
 }

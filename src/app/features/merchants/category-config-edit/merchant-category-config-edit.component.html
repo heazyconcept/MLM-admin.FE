@@ -324,37 +324,36 @@
             }
           </div>
 
-          <!-- ── Section: Unpaid merchant sell list ── -->
+          <!-- ── Section: Old-price merchant products ── -->
           <div class="px-4 py-5 sm:px-6 sm:py-6 border-t border-slate-100">
             <p class="text-[10px] font-semibold tracking-[0.12em] text-slate-400 uppercase mb-2">
-              Products unpaid merchants may sell
+              Old-price merchant products
             </p>
             <p class="text-xs text-slate-400 mb-4 max-w-2xl leading-relaxed">
-              Merchants who still owe the current fee for this type may sell only the products
-              selected here. Merchants who have paid the current fee keep the full catalogue.
+              Merchants who still owe the current fee for this type may sell only the products on
+              this list. Set the restock quantity for each product. Catalogue quantity is not copied
+              unless you choose it. Merchants who have paid the current fee keep the full catalogue.
             </p>
 
             @if (sellListUnset() && !sellListDirty()) {
               <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4">
-                No sell list saved yet. Select products below and click Save sell list.
+                No sell list saved yet. Add products below and click Save sell list.
               </p>
             }
 
             @if (sellListRows().length === 0) {
               <p class="text-sm text-slate-400 mb-4">
-                Add onboarding products to the catalogue first, then choose which unpaid merchants may sell.
+                @if (catalogueProductIds().size === 0) {
+                  Save current catalogue products first, then add old-price products from that catalogue.
+                } @else {
+                  No old-price products on this list. Use Add product to choose from the current catalogue.
+                }
               </p>
             } @else {
-              <ul class="space-y-2 mb-4">
+              <ul class="space-y-3 mb-4">
                 @for (row of sellListRows(); track row.productId) {
-                  <li class="flex items-start gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50/60">
-                    <input
-                      type="checkbox"
-                      class="mt-1 h-4 w-4 rounded border-slate-300 text-mlm-primary focus:ring-mlm-primary"
-                      [checked]="isSellListSelected(row.productId)"
-                      [disabled]="isViewOnly()"
-                      [attr.aria-label]="'Allow unpaid merchants to sell ' + row.productName"
-                      (change)="onSellListToggle(row.productId, $any($event.target).checked)" />
+                  <li class="flex flex-col sm:flex-row sm:items-end gap-3 p-3.5 sm:p-4 rounded-lg
+                             border border-slate-200/80 bg-slate-50/70">
                     <div class="min-w-0 flex-1">
                       <p class="text-sm font-medium text-mlm-text break-words">{{ row.productName }}</p>
                       @if (row.outsideCatalogue) {
@@ -363,25 +362,86 @@
                           Outside current catalogue
                         </span>
                       }
+                      @if (row.quantity === null) {
+                        <p class="mt-1 text-xs text-amber-800">
+                          Enter a positive integer quantity before saving.
+                        </p>
+                      }
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-end gap-3 w-full sm:w-auto">
+                      <div class="w-full sm:w-28">
+                        <label
+                          class="block text-[10px] font-semibold tracking-wide text-slate-500 uppercase mb-1.5"
+                          [attr.for]="'sell-list-qty-' + row.productId">
+                          Qty
+                        </label>
+                        <input
+                          [id]="'sell-list-qty-' + row.productId"
+                          type="number"
+                          min="1"
+                          step="1"
+                          inputmode="numeric"
+                          [value]="row.quantity ?? ''"
+                          [readonly]="isViewOnly()"
+                          [attr.aria-invalid]="isSellListQuantityInvalid(row)"
+                          [attr.aria-label]="'Restock quantity for ' + row.productName"
+                          (input)="onSellListQuantityInput(row.productId, $any($event.target).value)"
+                          class="w-full h-10 px-3 rounded-lg border text-sm text-mlm-text bg-white tabular-nums
+                                 focus:outline-none focus:ring-2 focus:ring-mlm-primary transition"
+                          [class.border-mlm-error]="isSellListQuantityInvalid(row)"
+                          [class.border-slate-200]="!isSellListQuantityInvalid(row)" />
+                        @if (isSellListQuantityInvalid(row)) {
+                          <p class="mt-1 text-xs text-mlm-error">Positive integer required</p>
+                        }
+                      </div>
+
+                      @if (!isViewOnly() && catalogueQuantityFor(row.productId); as catalogueQty) {
+                        <button
+                          type="button"
+                          (click)="onUseCatalogueQuantity(row.productId)"
+                          class="h-10 px-3 rounded-lg border border-slate-300 text-xs font-medium text-mlm-secondary
+                                 hover:border-slate-400 whitespace-nowrap">
+                          Use catalogue qty ({{ catalogueQty }})
+                        </button>
+                      }
+
+                      @if (!isViewOnly()) {
+                        <button
+                          type="button"
+                          (click)="onRemoveSellListProduct(row.productId)"
+                          [attr.aria-label]="'Remove ' + row.productName + ' from the old-price list'"
+                          class="h-10 px-3 sm:px-0 sm:w-10 flex items-center justify-center gap-1.5 rounded-lg
+                                 border border-slate-200 bg-white text-slate-500
+                                 hover:border-mlm-error hover:text-mlm-error hover:bg-mlm-red-50
+                                 transition-colors duration-150 shrink-0">
+                          <i class="pi pi-trash text-xs" aria-hidden="true"></i>
+                          <span class="text-xs font-medium sm:hidden">Remove</span>
+                        </button>
+                      }
                     </div>
                   </li>
                 }
               </ul>
             }
 
-            @if (!isViewOnly() && addableCatalogueProducts().length > 0) {
+            @if (!isViewOnly()) {
               <div class="flex flex-col sm:flex-row sm:items-end gap-2 mb-4">
                 <div class="flex-1 min-w-0">
-                  <label class="block text-[10px] font-semibold tracking-wide text-slate-500 uppercase mb-1.5">
-                    Add catalogue product
+                  <label
+                    for="sell-list-product-to-add"
+                    class="block text-[10px] font-semibold tracking-wide text-slate-500 uppercase mb-1.5">
+                    Add product
                   </label>
                   <select
+                    id="sell-list-product-to-add"
                     class="w-full h-10 pl-3 pr-9 rounded-lg border border-slate-200 text-sm text-mlm-text bg-white
                            focus:outline-none focus:ring-2 focus:ring-mlm-primary appearance-none"
                     [ngModel]="sellListProductToAdd()"
                     (ngModelChange)="sellListProductToAdd.set($event)"
-                    [ngModelOptions]="{ standalone: true }">
-                    <option value="">Select product…</option>
+                    [ngModelOptions]="{ standalone: true }"
+                    [disabled]="addableCatalogueProducts().length === 0">
+                    <option value="">Select a current catalogue product…</option>
                     @for (product of addableCatalogueProducts(); track product.id) {
                       <option [value]="product.id">{{ product.name }} ({{ product.sku }})</option>
                     }
@@ -393,7 +453,7 @@
                   [disabled]="!sellListProductToAdd()"
                   class="h-10 px-4 rounded-lg border border-slate-300 text-sm font-medium text-mlm-secondary
                          hover:border-slate-400 disabled:opacity-40">
-                  Add to list
+                  Add product
                 </button>
               </div>
             }
@@ -411,7 +471,7 @@
                 <button
                   type="button"
                   (click)="onClearSellList()"
-                  [disabled]="saving()"
+                  [disabled]="form.invalid || saving()"
                   class="h-9 px-4 rounded-lg text-sm font-medium border border-slate-300 text-mlm-secondary
                          hover:border-slate-400 disabled:opacity-40">
                   Clear sell list

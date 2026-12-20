@@ -6,6 +6,7 @@ import {
   MerchantCategoryType,
   UpdateMerchantCategoryConfigBody,
   UpdateMerchantCategoryConfigResult,
+  normalizeMerchantCategoryConfig,
 } from '../../../core/models/merchant-category-config.model';
 
 @Injectable({
@@ -39,7 +40,8 @@ export class MerchantCategoryConfigService {
       )
       .pipe(
         map((res) => {
-          return Array.isArray(res) ? res : res?.configs ?? [];
+          const list = Array.isArray(res) ? res : res?.configs ?? [];
+          return list.map((config) => normalizeMerchantCategoryConfig(config));
         }),
         tap((configs) => {
           this.configsState.set(configs);
@@ -74,10 +76,23 @@ export class MerchantCategoryConfigService {
     this.savingState.set(true);
     this.errorState.set(null);
 
+    const payload: UpdateMerchantCategoryConfigBody = {
+      deliveryCommissionPct: body.deliveryCommissionPct,
+      productCommissionPct: body.productCommissionPct,
+      registrationFeeNGN: body.registrationFeeNGN,
+      registrationPV: body.registrationPV,
+      onboardingItems: body.onboardingItems,
+      onboardingProductId: body.onboardingProductId,
+      onboardingQuantity: body.onboardingQuantity,
+    };
+    if (body.unpaidSellableItems !== undefined) {
+      payload.unpaidSellableItems = body.unpaidSellableItems;
+    }
+
     return this.api
       .put<UpdateMerchantCategoryConfigResult>(
         `admin/merchant-category-config/${type}`,
-        body
+        payload
       )
       .pipe(
         switchMap((result) =>

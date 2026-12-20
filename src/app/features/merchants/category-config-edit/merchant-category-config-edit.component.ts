@@ -24,8 +24,10 @@ import {
   MerchantCategoryConfig,
   MerchantCategoryType,
   OnboardingItem,
+  UnpaidSellableItemWrite,
   UpdateMerchantCategoryConfigBody,
   UpdateMerchantCategoryConfigResult,
+  isPositiveIntegerQuantity,
 } from '../../../core/models/merchant-category-config.model';
 import {
   getMerchantCategoryTypeLabel,
@@ -35,11 +37,17 @@ import {
 } from '../../../core/utils/merchant-type.util';
 import { PermissionService } from '../../../core/services/permission.service';
 import { Feature } from '../../../core/models/admin-permission.model';
-import { Product } from '../../../core/models/product.model';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { MessageService } from 'primeng/api';
+
+interface SellListEditorRow {
+  productId: string;
+  productName: string;
+  quantity: number | null;
+  outsideCatalogue: boolean;
+}
 
 @Component({
   selector: 'app-merchant-category-config-edit',
@@ -86,41 +94,23 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
     }
     return ids;
   });
+  sellListRows = signal<SellListEditorRow[]>([]);
   addableCatalogueProducts = computed(() => {
-    const rowIds = new Set(this.sellListRows().map((r) => r.productId));
+    const rowIds = new Set(this.sellListRows().map((row) => row.productId));
+    const catalogueIds = this.catalogueProductIds();
     return this.activeProducts().filter(
-      (p) => this.catalogueProductIds().has(p.id) && !rowIds.has(p.id),
+      (product) => catalogueIds.has(product.id) && !rowIds.has(product.id),
     );
   });
-  sellListRows = computed(() => {
-    const cfg = this.config();
-    const catalogueIds = this.catalogueProductIds();
-    const rowIds = new Set<string>();
-    for (const id of catalogueIds) {
-      rowIds.add(id);
-    }
-    for (const id of this.extraSellListProductIds()) {
-      rowIds.add(id);
-    }
-    for (const p of cfg?.unpaidSellableProducts ?? []) {
-      rowIds.add(p.productId);
-    }
-    return [...rowIds].map((productId) => {
-      const saved = cfg?.unpaidSellableProducts?.find((p) => p.productId === productId);
-      return {
-        productId,
-        productName: saved?.productName ?? this.getProductName(productId),
-        outsideCatalogue: !catalogueIds.has(productId),
-      };
-    });
-  });
+  sellListQuantitiesValid = computed(() =>
+    this.sellListRows().every((row) => isPositiveIntegerQuantity(row.quantity)),
+  );
   loadingProducts = this.productService.loadingProducts;
 
   sellListDirty = signal(false);
   sellListUnset = signal(true);
-  selectedUnpaidSellableIds = signal<string[]>([]);
-  extraSellListProductIds = signal<string[]>([]);
   sellListProductToAdd = signal('');
+  sellListAttemptedSave = signal(false);
 
   form!: FormGroup;
 
@@ -140,8 +130,7 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
       return;
     }
     this.merchantType.set(type);
-    
-    // Show info toast if view-only
+
     if (this.isViewOnly()) {
       this.messageService.add({
         severity: 'info',
@@ -150,10 +139,8 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
       });
     }
 
-    // Load products for the onboarding items selector
     this.productService.loadProducts({ status: 'ACTIVE', limit: 500 }).subscribe();
 
-    // Load configs then populate form
     this.configService.loadConfigs().subscribe((configs) => {
       const cfg = configs.find((c) => c.merchantType === type);
       this.loading.set(false);
@@ -161,7 +148,6 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
         this.config.set(cfg);
         this.populateForm(cfg);
       } else {
-        // No config exists yet for this type — show empty form for creation
         this.isNewConfig.set(true);
         if (!this.isViewOnly()) {
           this.messageService.add({
@@ -207,7 +193,6 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
       registrationPV: cfg.registrationPV,
     });
 
-    // Clear and rebuild onboarding items
     this.onboardingItems.clear();
     if (cfg.onboardingItems?.length) {
       cfg.onboardingItems.forEach((item) => this.addOnboardingItem(item));
@@ -216,23 +201,25 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
   }
 
   private populateSellList(cfg: MerchantCategoryConfig) {
-    const ids = cfg.unpaidSellableProductIds;
-    if (ids === null || ids === undefined) {
+    const items = cfg.unpaidSellableItems;
+    const catalogueIds = new Set(cfg.onboardingItems?.map((item) => item.productId) ?? []);
+    if (items === null || items === undefined) {
       this.sellListUnset.set(true);
-      this.selectedUnpaidSellableIds.set([]);
+      this.sellListRows.set([]);
     } else {
       this.sellListUnset.set(false);
-      this.selectedUnpaidSellableIds.set([...ids]);
+      this.sellListRows.set(
+        items.map((item) => ({
+          productId: item.productId,
+          productName: item.productName ?? this.getSavedProductName(cfg, item.productId),
+          quantity: item.quantity,
+          outsideCatalogue: !catalogueIds.has(item.productId),
+        })),
+      );
     }
-    const catalogueIds = new Set(cfg.onboardingItems?.map((i) => i.productId) ?? []);
-    const extra = (ids ?? []).filter((id) => !catalogueIds.has(id));
-    for (const p of cfg.unpaidSellableProducts ?? []) {
-      if (!catalogueIds.has(p.productId) && !extra.includes(p.productId)) {
-        extra.push(p.productId);
-      }
-    }
-    this.extraSellListProductIds.set(extra);
     this.sellListDirty.set(false);
+    this.sellListAttemptedSave.set(false);
+    this.sellListProductToAdd.set('');
   }
 
   private refreshConfigFromService() {
@@ -245,30 +232,70 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
     }
   }
 
-  isSellListSelected(productId: string): boolean {
-    return this.selectedUnpaidSellableIds().includes(productId);
-  }
-
-  onSellListToggle(productId: string, checked: boolean) {
-    const next = new Set(this.selectedUnpaidSellableIds());
-    if (checked) {
-      next.add(productId);
-    } else {
-      next.delete(productId);
-    }
-    this.selectedUnpaidSellableIds.set([...next]);
-    this.sellListDirty.set(true);
-    this.sellListUnset.set(false);
-  }
-
   onAddSellListProduct() {
     const id = this.sellListProductToAdd();
     if (!id || !this.catalogueProductIds().has(id)) return;
-    if (!this.extraSellListProductIds().includes(id)) {
-      this.extraSellListProductIds.set([...this.extraSellListProductIds(), id]);
+    if (this.sellListRows().some((row) => row.productId === id)) {
+      this.sellListProductToAdd.set('');
+      return;
     }
+    this.sellListRows.set([
+      ...this.sellListRows(),
+      {
+        productId: id,
+        productName: this.getProductName(id),
+        quantity: null,
+        outsideCatalogue: false,
+      },
+    ]);
     this.sellListProductToAdd.set('');
+    this.markSellListChanged();
     this.cdr.markForCheck();
+  }
+
+  onRemoveSellListProduct(productId: string) {
+    if (this.isViewOnly()) return;
+    this.sellListRows.set(this.sellListRows().filter((row) => row.productId !== productId));
+    this.markSellListChanged();
+  }
+
+  onSellListQuantityInput(productId: string, raw: string) {
+    const trimmed = raw.trim();
+    const quantity = trimmed === '' ? null : Number(trimmed);
+    this.sellListRows.set(
+      this.sellListRows().map((row) =>
+        row.productId === productId
+          ? { ...row, quantity: Number.isFinite(quantity) ? quantity : null }
+          : row,
+      ),
+    );
+    this.markSellListChanged();
+  }
+
+  isSellListQuantityInvalid(row: SellListEditorRow): boolean {
+    return this.sellListAttemptedSave() && !isPositiveIntegerQuantity(row.quantity);
+  }
+
+  catalogueQuantityFor(productId: string): number | null {
+    const item = this.config()?.onboardingItems?.find((entry) => entry.productId === productId);
+    const quantity = item?.quantity;
+    return isPositiveIntegerQuantity(quantity) ? quantity : null;
+  }
+
+  onUseCatalogueQuantity(productId: string) {
+    const quantity = this.catalogueQuantityFor(productId);
+    if (quantity == null || this.isViewOnly()) return;
+    this.sellListRows.set(
+      this.sellListRows().map((row) =>
+        row.productId === productId ? { ...row, quantity } : row,
+      ),
+    );
+    this.markSellListChanged();
+  }
+
+  private markSellListChanged() {
+    this.sellListDirty.set(true);
+    this.sellListUnset.set(false);
   }
 
   private buildCommissionBody(): UpdateMerchantCategoryConfigBody | null {
@@ -292,8 +319,26 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
     };
   }
 
-  private dedupeSellListIds(ids: string[]): string[] {
-    return [...new Set(ids.filter((id) => !!id))];
+  private buildSellListItems(): UnpaidSellableItemWrite[] | null {
+    this.sellListAttemptedSave.set(true);
+    const items: UnpaidSellableItemWrite[] = [];
+    const seen = new Set<string>();
+    for (const row of this.sellListRows()) {
+      if (!row.productId || seen.has(row.productId)) {
+        continue;
+      }
+      if (!isPositiveIntegerQuantity(row.quantity)) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Quantity required',
+          detail: 'Enter a positive integer quantity for every old-price product before saving.',
+        });
+        return null;
+      }
+      seen.add(row.productId);
+      items.push({ productId: row.productId, quantity: row.quantity });
+    }
+    return items;
   }
 
   private appendConfigResultToasts(result: UpdateMerchantCategoryConfigResult) {
@@ -353,6 +398,11 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
     return product ? `${product.name} (${product.sku})` : productId;
   }
 
+  private getSavedProductName(cfg: MerchantCategoryConfig, productId: string): string {
+    const saved = cfg.unpaidSellableProducts?.find((product) => product.productId === productId);
+    return saved?.productName ?? this.getProductName(productId);
+  }
+
   onSave() {
     if (this.form.invalid || !this.merchantType()) return;
 
@@ -362,7 +412,9 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
     if (!body) return;
 
     if (this.sellListDirty()) {
-      body.unpaidSellableProductIds = this.dedupeSellListIds(this.selectedUnpaidSellableIds());
+      const items = this.buildSellListItems();
+      if (!items) return;
+      body.unpaidSellableItems = items;
     }
 
     this.configService.updateConfig(this.merchantType()!, body).subscribe({
@@ -380,7 +432,9 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
     const body = this.buildCommissionBody();
     if (!body) return;
 
-    body.unpaidSellableProductIds = this.dedupeSellListIds(this.selectedUnpaidSellableIds());
+    const items = this.buildSellListItems();
+    if (!items) return;
+    body.unpaidSellableItems = items;
 
     this.configService.updateConfig(this.merchantType()!, body).subscribe({
       next: (result) => {
@@ -402,7 +456,7 @@ export class MerchantCategoryConfigEditComponent implements OnInit {
     const body = this.buildCommissionBody();
     if (!body) return;
 
-    body.unpaidSellableProductIds = null;
+    body.unpaidSellableItems = null;
 
     this.configService.updateConfig(this.merchantType()!, body).subscribe({
       next: (result) => {
